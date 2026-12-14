@@ -81,7 +81,7 @@ Every lab is also a page in a browser: its ticket, its steps, the customer to as
 
 **In class, inside the course** (for lab hosts with only a terminal, such as the Launchpad hosts). The course's `python3 serve.py` serves the class copy at `/labs/`: the **Labs** button at the top right of the course opens it, and **Back to the course** comes back. The presenter's Labs button carries the presenter key, which shows the answers. Without the course, `python3 lab.py ui --classroom` serves the same class copy on its own (it prints a link for the room, and one with a key for you).
 
-- Students open the labs. They read each lab there, ask the customer and take hints, and copy each command into their own lab host's terminal: `sudo python3 lab.py start 2`, `sudo python3 lab.py check`, and so on.
+- Students open the labs. They read each lab there, ask the customer and take hints, and copy each command into their own lab host's terminal: `sudo python3 lab.py start 8`, `sudo python3 lab.py check`, and so on. Lab 2 needs no start: the first `sudo python3 lab.py up` on a host opens it, so edge-rtr-01 shows no flow from the moment it's added, and `sudo python3 lab.py fix` puts it right when the course gets there.
 - The class copy runs nothing and keeps no one's portal details. Only the instructor's link, with the key, shows the answers (**Instructor view**, at the foot of the page).
 - It needs no sudo and runs on any machine with Python 3, a Mac included.
 

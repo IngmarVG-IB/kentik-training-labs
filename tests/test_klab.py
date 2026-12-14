@@ -409,6 +409,32 @@ class CliTest(unittest.TestCase):
         state.save(st)
         self.assertEqual(run("fix")[0], 1)
 
+    def test_the_first_up_on_a_host_opens_lab_2_and_only_the_first(self):
+        # Brian, Dec 14, 2026: nobody types start 2; edge-rtr-01 sends to the wrong port from the first up.
+        st = state.baseline()
+        self.assertTrue(labs.first_up(st))
+        self.assertEqual((st["lab"], st["ports"]), (2, {"edge-rtr-01": 2055}))
+        self.assertTrue(st["began"])
+        labs.LABS[2]["fix"](st)
+        self.assertFalse(labs.first_up(st))          # up again, after the fix: nothing changes
+        self.assertEqual(st["ports"], {})
+        st = state.baseline()
+        st["lab"] = 8                                # a lab is open already: leave it be
+        self.assertTrue(labs.first_up(st))
+        self.assertEqual((st["lab"], st["ports"]), (8, {}))
+
+    def test_start_and_down_remember_the_first_up(self):
+        if os.geteuid() != 0:
+            self.skipTest("start and down need root")
+        st = state.baseline()
+        labs.first_up(st)
+        state.save(st)
+        run("start", "0")
+        self.assertTrue(state.load()["began"])
+        self.assertEqual(state.load()["ports"], {})
+        run("down")
+        self.assertTrue(state.load()["began"])
+
     def test_ask_lists_questions_then_answers(self):
         state.save(state.baseline())
         self.assertIn("lab.py ask port", run("ask")[1])

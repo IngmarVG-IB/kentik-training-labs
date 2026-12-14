@@ -110,7 +110,8 @@ def cmd_up(args) -> int:
     st = state.load()
     was = st.get("flow", "netflow")
     flow = getattr(args, "flow", None) or was        # NetFlow unless asked; a choice stays until it's changed
-    if flow != was or not os.path.exists(state.path("state.json")):
+    opened = labs.first_up(st)                          # the host's first up opens lab 2, quietly (Dec 14, 2026)
+    if opened or flow != was or not os.path.exists(state.path("state.json")):
         st["flow"] = flow
         state.save(st)
     moved = _free_snmp_port()
@@ -185,6 +186,8 @@ def cmd_down(args) -> int:
     problem = snmp.restore_listen() or problem          # snmpd answers where it did before up or lab 11
     clean = state.baseline()
     clean["flow"] = st.get("flow", "netflow")       # NetFlow or sFlow is a choice, not something a lab left behind
+    if st.get("began"):
+        clean["began"] = st["began"]                    # lab 2 opens on a host's first up only
     state.save(clean)
     for name in ("sender.pid", "stats.json"):
         try:
@@ -207,6 +210,8 @@ def cmd_start(args) -> int:
     st = state.baseline()
     st["collector"], st["bind"] = old.get("collector", "127.0.0.1"), old.get("bind", True)
     st["flow"] = old.get("flow", "netflow")
+    if old.get("began"):
+        st["began"] = old["began"]                      # when this host's first up was (it opened lab 2)
     st["sites"] = dict(old.get("sites") or {})           # the sites keep their clocks whatever the lab
     st["lab"] = args.lab
     if args.lab:

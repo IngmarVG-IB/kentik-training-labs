@@ -45,7 +45,8 @@ TRACKS = [   # type: List[Dict]
 # goal, find (what to find out), steps (text, or {"cmd", "text"}), look, stuck, key (the takeaway),
 # needs and adds (the portal before and after: what a reset takes out), answer (instructor only), and tour (the
 # instructor drives it on the big screen: the page shows no commands, questions or hints), guided (its steps
-# lead the way and lab.py fix makes the change: no customer questions), and portal_only (every step is in the
+# lead the way and lab.py fix makes the change: no customer questions), by_up (the host's first lab.py up opens it:
+# nobody types its start), and portal_only (every step is in the
 # portal: like a tour, the page shows no commands, questions or hints). A step {"portal": True, "cmd": …} is a
 # value to paste into the portal; with "doc" (a file in kentik-ai/) it is a whole document to paste.
 # The course's test site for the synthetics lab (Brian's VM running briandav22/site_for_synth, Dec 14, 2026).
@@ -119,8 +120,9 @@ LABS = [     # type: List[Dict]
      "key": "Discovery finds a device by asking it over SNMP. Flow needs one more thing: the address its flow comes "
             "from.",
      "needs": ["agent"], "adds": ["manual"],
-     "answer": "lab.py up --no-portal starts all eleven devices without touching the portal. The three to discover are "
-               "the lab network: edge-rtr-01 (10.1.0.1), core-sw-01 (10.1.0.2) and branch-rtr-01 (10.2.0.1). Each "
+     "answer": "lab.py up --no-portal starts all eleven devices without touching the portal. The first up on a host "
+               "also opens lab 2, quietly: edge-rtr-01 will show no flow once it's added. Don't explain it; that's "
+               "lab 2, after the enrichment break. The three to discover are the lab network: edge-rtr-01 (10.1.0.1), core-sw-01 (10.1.0.2) and branch-rtr-01 (10.2.0.1). Each "
                "answers SNMP v2c with community public on its own address, and sends flow from that same address, "
                "so the flow IP is the address it was found at. Keeping the names matters: the next step, lab.py up, "
                "skips devices already there by name (or by flow IP). Collect anyone whose discovery found nothing: "
@@ -188,12 +190,13 @@ LABS = [     # type: List[Dict]
               "What does your traffic look like by site, by application and by device?"],
      "steps": [
          "Follow along with your instructor: you go through this one together, on the big screen.",
-         "In your portal, open the list of devices. Are all eleven there? Which ones are sending traffic?",
+         "In your portal, open the list of devices. Are all eleven there? Which ones are sending traffic? Note any "
+         "that aren't: you'll come back to them.",
          "In **Data Explorer**, show the last hour grouped by site. How is the traffic split between sites?",
          "Now group by application. What is the network carrying?",
          "Now group by device. Which devices carry the most?",
      ],
-     "look": "Your eleven devices, each sending, and the last hour by site, by application and by device.",
+     "look": "Your eleven devices, all but one sending, and the last hour by site, by application and by device.",
      "stuck": "No traffic yet? A new portal takes 15 to 20 minutes. Lost? Follow your instructor's screen.",
      "key": "One set of flow, three questions: group by site, by application or by device. The site isn't in the "
             "flow record: Kentik adds it from the device.",
@@ -204,7 +207,8 @@ LABS = [     # type: List[Dict]
                "internet (slow-edge-01 10.11.0.1), DNS alert (dns-edge-01 10.12.0.1), Website down (web-edge-01 "
                "10.13.0.1), Branch outage (branch-edge-01 10.14.0.1), Grid offline (dc-fw-01 10.15.0.1, a Palo "
                "Alto firewall) and Duplication (dup-edge-01 10.16.0.1, dup-fw-01 10.16.0.2, dup-core-01 "
-               "10.16.0.3). Show which are sending flow. 2. Data "
+               "10.16.0.3). Show which are sending flow: all but edge-rtr-01, which has sent to the wrong port since the first "
+               "lab.py up (that's lab 2; just say we'll come back to it). 2. Data "
                "Explorer, last hour, group by site: seven sites, each from its devices. 3. Group by application: "
                "web, DNS and the rest. 4. Group by device: the three Lab network devices see much of the same "
                "traffic, which comes back on day 1. Point out the time range, the units and the table under the "
@@ -291,7 +295,9 @@ LABS = [     # type: List[Dict]
                "Explorer; and that Backbone's Auto boundary is Internal."},
     # Guided from the page (Brian, Dec 11, 2026): one device, one tcpdump, and lab.py fix has the customer fix it.
     # No customer questions on its page.
-    {"id": "lab-2", "track": "flow", "engine": 2, "guided": True, "label": "Lab 2", "art": "still-nothing",
+    # Brian, Dec 14, 2026: no start 2. The host's first lab.py up opens it, so edge-rtr-01 has shown no flow since
+    # it was added; the class diagnoses it here.
+    {"id": "lab-2", "track": "flow", "engine": 2, "guided": True, "by_up": True, "label": "Lab 2", "art": "still-nothing",
      "time": 10, "level": "Easy", "course": "lab-still-nothing",
      "line": "SNMP works, the flow IP is set, and still no flow.",
      "goal": "You're onboarding the customer's devices into Kentik. One answers SNMP and has its flow IP set, but "
@@ -299,7 +305,6 @@ LABS = [     # type: List[Dict]
      "find": ["Is edge-rtr-01's flow arriving at this host?", "Where is it going: which address and port?",
               "Does that match where the Universal Agent listens?"],
      "steps": [
-         {"cmd": "sudo python3 lab.py start 2", "text": "Open the ticket."},
          "Look at [edge-rtr-01](https://portal.kentik.com/v4/infrastructure/devices/edge-rtr-01) in your portal. "
          "It answers SNMP and its flow IP is `10.1.0.1`, but no flow shows.",
          {"cmd": "sudo tcpdump -i any -n host 10.1.0.1", "text": "Watch what edge-rtr-01 sends to this host. On each "
@@ -310,10 +315,13 @@ LABS = [     # type: List[Dict]
           "in your portal."},
      ],
      "look": "Check says edge-rtr-01 sends where something is listening, and its flow shows in your portal.",
-     "stuck": "Take a hint: they get more specific each time.",
+     "stuck": "Take a hint: they get more specific each time. Is edge-rtr-01 sending fine already? Then this lab "
+              "was closed on your host: sudo python3 lab.py start 2 opens it again.",
      "key": "Don't take anyone's word for it. Look at the packets.",
      "needs": ["agent", "devices"], "adds": [],
      "answer": "edge-rtr-01 sends its flow to UDP 2055; the Universal Agent listens on 9995, so nothing picks it up. "
+               "It has since the host's first lab.py up, which opens this lab (a later start of any other lab, or "
+               "start 0, puts it right). "
                "tcpdump shows 10.1.0.1 > 127.0.0.1.2055, and the host answering each packet with ICMP port "
                "unreachable (it also shows SNMP to 10.1.0.1 and syslog from it, which are fine). The other two "
                "devices send to 9995. sudo python3 lab.py fix has the customer point the export at 9995. In the "

@@ -490,7 +490,10 @@
         : 'Nothing to run on your host for this one: it all happens in your portal. Follow the steps.'));
       return card;
     }
-    card.append(cmdRow(l.engine === 0 ? 'Put the network back to healthy' : 'Open this lab', 'sudo python3 lab.py start ' + l.engine));
+    // Lab 2 opens on the host's first lab.py up (Brian, Dec 14, 2026): nobody needs its start, but it stays here.
+    const open = l.engine === 0 ? 'Put the network back to healthy'
+      : l.by_up ? 'Already open: your first lab.py up opened it. To open it again' : 'Open this lab';
+    card.append(cmdRow(open, 'sudo python3 lab.py start ' + l.engine));
     if (l.engine > 0) {
       card.append(cmdRow('Check your work', 'sudo python3 lab.py check'), cmdRow('Back to healthy', 'sudo python3 lab.py start 0'));
     }

@@ -51,6 +51,23 @@ def _fix_port(st: Dict) -> str:
     return "Done. edge-rtr-01 now exports to UDP %d, like the other two." % st["port"]
 
 
+# Brian, Dec 14, 2026: nobody types `start 2`. The first `lab.py up` on a host opens lab 2, so edge-rtr-01 sends to
+# the wrong port from the moment it's added to the portal, and the class finds why when the course gets there
+# (lab.py fix has the customer fix it). `start 2` still opens it again.
+FIRST_LAB = 2
+
+
+def first_up(st: Dict) -> bool:
+    """The first `up` on this host opens lab 2, unless a lab is open already. True if it changed st."""
+    if st.get("began"):
+        return False
+    st["began"] = int(time.time())
+    if not st.get("lab"):
+        st["lab"] = FIRST_LAB
+        LABS[FIRST_LAB]["fault"](st)
+    return True
+
+
 def _check_1(st: Dict) -> Tuple[bool, List[str]]:
     if not system.listening(st["port"]):
         return False, ["Nothing on this host is listening on UDP %d. Is the Universal Agent installed and running?"

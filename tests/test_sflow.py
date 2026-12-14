@@ -274,6 +274,7 @@ class CliTest(unittest.TestCase):
             self.assertEqual(rc, 0, text)
             self.assertIn("send sFlow from now on, instead of NetFlow v9", text)
             self.assertEqual(state.load()["flow"], "sflow")
+            self.assertEqual(state.load()["lab"], 2)                  # the host's first up opens lab 2
             rc, text = run("up", "--no-portal")
             self.assertIn("already running, sending sFlow", text)
             self.assertEqual(state.load()["flow"], "sflow")
@@ -281,7 +282,8 @@ class CliTest(unittest.TestCase):
             self.assertEqual(state.load()["flow"], "sflow")
         with as_root(running=None):
             self.assertEqual(run("down")[0], 0)                        # and so does down
-        self.assertEqual(state.load(), dict(state.baseline(), flow="sflow"))
+        began = state.load()["began"]                                  # down remembers the first up too
+        self.assertEqual(state.load(), dict(state.baseline(), flow="sflow", began=began))
 
     def test_status_says_which_and_counts_samples(self):
         st = state.baseline()
