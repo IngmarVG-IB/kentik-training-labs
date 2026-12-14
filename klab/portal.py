@@ -313,11 +313,12 @@ def _how(kind: str) -> str:
         "alert-policy": "In your portal's alerting, delete the policy you built for web-01.",
         "nms-device": "In your portal's NMS, remove the device at 127.0.0.1.",
         "tests": "In your portal's synthetics, delete the HTTP and DNS tests of the course's test site.",
-        "network-context": "In AI Advisor's custom network context, remove the two lines you added about the Slow "
-                           "internet site.",
+        "network-context": "In Organization Settings, Kentik AI, clear the custom network context you pasted.",
         "runbook": "Delete the runbook you saved from AI Advisor.",
+        "runbooks": "In Organization Settings, Kentik AI, Runbooks, delete Full internet link, Traffic surge on a "
+                    "server and Blocked host.",
         "custom-dimension": "In Settings, Custom Dimensions, delete Network Assets.",
-        "custom-apps": "In Settings, Custom Applications, delete CRM and Orders App.",
+        "custom-apps": "In Settings, Custom Applications, delete CRM, Orders App and Infoblox Grid.",
         "interface-rules": "In Settings, Interface Classification, remove the two rules you added.",
     }.get(kind, "")
 

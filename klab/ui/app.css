@@ -140,6 +140,8 @@ main { flex: 1; width: 100%; max-width: 1320px; margin: 0 auto; padding: 22px 22
 .cmd code { flex: 1; min-width: 0; padding: 7px 10px; background: var(--surface-0); overflow-x: auto; white-space: nowrap; font-size: 13.5px; }
 .cmd button { border: 0; border-left: 0.5px solid var(--border-strong); background: var(--surface-1); color: var(--text-2); padding: 0 12px; cursor: pointer; font-size: 13px; }
 .cmd button:hover { color: var(--text); background: var(--surface-0); }
+.cmd.doc pre { flex: 1; min-width: 0; margin: 0; padding: 8px 10px; background: var(--surface-0); max-height: 15em; overflow: auto;
+  white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
 .pair .card { margin: 0; }
 .look { border-left: 3px solid var(--c-green); }

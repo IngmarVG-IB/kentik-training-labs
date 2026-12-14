@@ -215,7 +215,16 @@
     return h('div', { class: 'cmd' }, h('code', null, cmd), btn);
   }
 
+  // A whole document to paste into the portal (a step with "doc": network context, a runbook): a box that
+  // scrolls, and one button that copies all of it.
+  function docBox(text) {
+    const btn = h('button', { type: 'button', title: 'Copy all of it' }, 'Copy all');
+    btn.addEventListener('click', () => copy(text, btn));
+    return h('div', { class: 'cmd doc' }, h('pre', { tabindex: '0' }, text), btn);
+  }
+
   async function copy(text, btn) {
+    const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
     let ok = false;
     try {
       await navigator.clipboard.writeText(text);
@@ -229,7 +238,7 @@
       ta.remove();
     }
     btn.textContent = ok ? 'Copied' : 'Select it';
-    setTimeout(() => { btn.textContent = 'Copy'; }, 1600);
+    setTimeout(() => { btn.textContent = label; }, 1600);
   }
 
   function notice(kind, body, action) {
@@ -418,7 +427,7 @@
     const shot = typeof s === 'object' && s.shot
       ? h('a', { class: 'step-shot', href: s.shot.src, target: '_blank', rel: 'noopener', title: 'Open full size' },
         h('img', { src: s.shot.src, alt: s.shot.alt, loading: 'lazy' })) : null;
-    li.append(btn, h('div', { class: 'step-text' }, rich(text), typeof s === 'object' && s.cmd ? cmdBox(s.cmd) : null, shot));
+    li.append(btn, h('div', { class: 'step-text' }, rich(text), typeof s === 'object' && s.cmd ? (s.doc ? docBox(s.cmd) : cmdBox(s.cmd)) : null, shot));
     return li;
   }
 

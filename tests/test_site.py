@@ -83,6 +83,19 @@ class CatalogTest(unittest.TestCase):
                 self.assertTrue(any("lab.py" in s.get("cmd", "") for s in lab["steps"] if isinstance(s, dict)),
                                 "%s: a step should start it from the terminal too" % lab["id"])
 
+    def test_every_document_to_paste_is_there(self):
+        # Network context and runbooks (kentik-ai/), pasted on day 1: whole, in the portal, and quiet about what the
+        # day 2 labs find (case 4's links, the cold case's destination).
+        docs = [s for lab in catalog.LABS for s in lab.get("steps", []) if isinstance(s, dict) and s.get("doc")]
+        names = sorted(f for f in os.listdir(catalog.DOCS) if f.endswith(".md") and f != "README.md")
+        self.assertEqual(sorted(s["doc"] for s in docs), names)
+        for s in docs:
+            self.assertTrue(s.get("portal"), s["doc"])
+            self.assertEqual(s["cmd"], catalog._doc(s["doc"]))
+            self.assertLess(len(s["cmd"]), 100000, s["doc"])        # Kentik's limit for network context
+            for w in ("MPLS", " LTE", "backup", "failover", "WAN primary", "20 Mbps", site.COLD_DEST, "port 22"):
+                self.assertNotIn(w.lower(), s["cmd"].lower(), "%s names %r" % (s["doc"], w))
+
     def test_nothing_a_student_reads_first_gives_a_lab_away(self):
         # Tile, page, ticket, steps, what to look for, what it adds, and the tile's drawing. Not the hints after
         # the first, the takeaway shown when done, or the instructor's answer.

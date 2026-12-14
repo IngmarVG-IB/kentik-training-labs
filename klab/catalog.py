@@ -13,9 +13,22 @@ Like the tickets, nothing a student reads before asking for a hint may give the 
 tile, not the steps, not what to look for. tests/test_site.py checks it with the words the ticket test
 uses. The instructor's answers are served only by /api/answer, never with the catalog.
 """
+import io
+import os
 from typing import Dict, List, Optional
 
 from . import labs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DOCS = os.path.join(os.path.dirname(HERE), "kentik-ai")      # what the AI Advisor labs paste into the portal
+
+
+def _doc(name):
+    # type: (str) -> str
+    """A Markdown file from kentik-ai/, for a step that pastes a whole document: {"portal": True, "doc": name,
+    "cmd": _doc(name)}. The course and the site show it in a box that scrolls, with one Copy button for all of it."""
+    with io.open(os.path.join(DOCS, name), encoding="utf-8") as f:
+        return f.read().strip() + "\n"
 
 TRACKS = [   # type: List[Dict]
     {"id": "setup", "title": "Get set up", "sub": "Once, at the start: your host, your agent and your portal."},
@@ -33,7 +46,8 @@ TRACKS = [   # type: List[Dict]
 # needs and adds (the portal before and after: what a reset takes out), answer (instructor only), and tour (the
 # instructor drives it on the big screen: the page shows no commands, questions or hints), guided (its steps
 # lead the way and lab.py fix makes the change: no customer questions), and portal_only (every step is in the
-# portal: like a tour, the page shows no commands, questions or hints).
+# portal: like a tour, the page shows no commands, questions or hints). A step {"portal": True, "cmd": …} is a
+# value to paste into the portal; with "doc" (a file in kentik-ai/) it is a whole document to paste.
 # The course's test site for the synthetics lab (Brian's VM running briandav22/site_for_synth, Dec 14, 2026).
 # A real public address, by Brian's choice: a test needs a target that answers on the internet.
 SYNTH_URL = "https://146-190-126-97.sslip.io/"
@@ -542,6 +556,88 @@ LABS = [     # type: List[Dict]
                "Firewall Event without being told. Kentik SE team: confirm AI Advisor reads device-specific "
                "dimensions (Firewall Event) and threat intelligence, and the label for saving a session as a "
                "runbook."},
+    # Brian, Dec 14, 2026: after "Run it back", teach AI Advisor your network. Custom network context is what's
+    # always true about the network, read in every conversation (for Claude users, like a CLAUDE.md); a runbook is
+    # how to do one job (like a skill). What students paste is in kentik-ai/. The lesson before it is ai-teach.
+    {"id": "ai-context", "track": "explore", "engine": None, "label": "AI Advisor", "title": "Give AI Advisor your network",
+     "art": "ai", "time": 15, "level": "Easy", "course": "ai-teach", "portal_only": True,
+     "line": "Ask two questions, give AI Advisor notes about your network, then ask again.",
+     "goal": "Add custom network context to your portal, and see what it changes in AI Advisor's answers.",
+     "find": ["What did it not know before the notes?", "Which lines of the notes did it use after?",
+              "What would you write down for your own customer?"],
+     "steps": [
+         {"portal": True, "cmd": "How much traffic does the site Duplication really take in from the internet? Use "
+          "the last hour.", "text": "**Before.** In **AI Advisor**, start a **+ New** conversation and ask this. "
+          "Keep the answer."},
+         {"portal": True, "cmd": "Which of our most important applications are busiest right now, and does anything "
+          "look unusual?", "text": "Ask this too."},
+         {"portal": True, "doc": "network-context.md", "cmd": _doc("network-context.md"),
+          "text": "Open **Organization Settings**, then **Kentik AI**, and find the custom network context. Paste all "
+          "of this, and save."},
+         "**After.** Start a **+ New** conversation and ask both questions again.",
+         {"portal": True, "cmd": "Who should I call about the internet link at the site Website down?",
+          "text": "Ask something only the notes know."},
+         "Put the answers side by side. What changed? Which lines of the notes did it use?",
+     ],
+     "look": "Answers in your words: the Duplication site counted once, at its internet links, the applications "
+             "named in order, and the right number to call.",
+     "stuck": "No network context in **Kentik AI**? It needs a Super Administrator: tell the instructor. Answers "
+              "didn't change? Start a **+ New** conversation after you save.",
+     "key": "Write down what's true about your network once. Every answer after that uses it.",
+     "needs": ["agent", "devices"], "adds": ["network-context"],
+     "answer": "Before: AI Advisor most likely adds up all three Duplication devices (well over a gigabit) and can't "
+               "say which applications matter to this customer. After: about 400 Mbps, counted at dup-edge-01's two "
+               "internet links; Orders App, the website, CRM, ERP and the Grid by name, in that order; Mbps, UTC and "
+               "the verdict first. The contact: ISP-B's NOC, +1 555-0111 (web-edge-01's link is ISP-B), or the "
+               "network team. Answers vary from run to run; what matters is that the room sees the notes used. "
+               "kb.kentik.com's AI Advisor page (updated Nov 10, 2026): custom network context is Markdown, up to "
+               "100K characters, used in all conversations in the organization, set by a Super Administrator in "
+               "Organization Settings, Kentik AI. Kentik SE team: confirm the label in the students' portals, that "
+               "a trial portal's owner is a Super Administrator, and that a new conversation reads a change at once."},
+    {"id": "ai-runbook", "track": "explore", "engine": 8, "replay": True, "label": "AI Advisor",
+     "title": "Teach AI Advisor a job", "art": "ai", "time": 25, "level": "Medium", "course": "ai-teach",
+     "line": "Write down how you check a full link and a traffic surge, then run them by name and from an alert.",
+     "goal": "Add two runbooks, run one by name, and let an alert start the other.",
+     "find": ["Did it follow your steps, in order?", "Did it pick the runbook when you didn't name it?",
+              "What would you change in the runbook after seeing it run?"],
+     "steps": [
+         {"portal": True, "doc": "runbook-full-internet-link.md", "cmd": _doc("runbook-full-internet-link.md"),
+          "text": "In **Organization Settings**, **Kentik AI**, open **Runbooks** and choose **+ Add Runbook**. Name "
+          "it `Full internet link`, describe it as `Is a site's internet link full, and with what?`, and paste this "
+          "as its instructions."},
+         {"portal": True, "cmd": "Run the Full internet link runbook for the site Slow internet, over the last hour.",
+          "text": "In **AI Advisor**, start a **+ New** conversation and ask for it by name."},
+         {"portal": True, "cmd": "Users at the site Slow internet say the internet is slow. Why?",
+          "text": "Start another and don't name it. Does it pick the runbook by itself?"},
+         {"portal": True, "doc": "runbook-traffic-surge.md", "cmd": _doc("runbook-traffic-surge.md"),
+          "text": "Add a second runbook, `Traffic surge on a server`, with this. Under **Alert Policy Assignments**, "
+          "pick the alert policy you built for web-01."},
+         {"cmd": "sudo python3 lab.py start 8", "text": "On your lab host, start Case 3's traffic again. It runs for "
+          "ten minutes."},
+         "When the alert fires, open it and choose **Investigate with AI Advisor**. Does it follow your runbook? "
+         "Which steps did it skip?",
+         {"portal": True, "doc": "runbook-blocked-host.md", "cmd": _doc("runbook-blocked-host.md"),
+          "text": "Done early? Add `Blocked host` with this, then ask it about `10.42.7.23`."},
+     ],
+     "look": "Two runbooks saved, an answer that follows the first one's steps and ends with its output, and an "
+             "alert investigation that starts from the second.",
+     "stuck": "No alert yet? Give it five minutes after the start command, and check your policy is on. Can't assign "
+              "it? Ask by name instead: \"Run the Traffic surge on a server runbook for 10.13.60.10, over the last "
+              "15 minutes.\"",
+     "key": "A runbook turns your best investigation into one anyone can run, from a question or an alert.",
+     "needs": ["agent", "devices", "alert-policy", "network-context"], "adds": ["runbooks"],
+     "answer": "By name: AI Advisor should find slow-edge-01's Gi0/0/0 (100 Mbps, from the network context), the "
+               "peaks at :00 and :30 near 100%, software updates from 13.64.0.221 (Microsoft) pulled by most of "
+               "10.11.20.0/24, verdict Full, with the runbook's output layout. Without the name it may or may not "
+               "pick the runbook: Kentik's product update \"AI Advisor Can Now Create Runbooks\" says it selects a "
+               "relevant one automatically. From the alert: the UDP flood from source port 53 to web-01, hundreds of "
+               "sources, an attack with High confidence; the link (ISP-B, 1 Gbps) and the call to ISP-B's NOC if it "
+               "fills. Blocked host: 10.42.7.23's beacon to 143.255.14.147, the SMB scan, fs01's data and the S3 "
+               "upload, 10.42.9.12 doing the same: Leaking. kb.kentik.com's AI Advisor page (updated Nov 10, 2026): "
+               "runbooks are Markdown recipes, can be assigned to alert policies, and Investigate with AI Advisor "
+               "on an alert starts with the assigned one. Kentik SE team: confirm the Runbooks labels (+ Add "
+               "Runbook, Alert Policy Assignments) in the students' portals, that a trial portal's owner can add "
+               "them, and automatic selection."},
     {"id": "case-4", "track": "cases", "engine": 12, "label": "Case 4", "art": "outage",
      "time": 20, "level": "Medium", "course": "case-outage",
      "line": "The branch drops for a minute, then crawls, then it's fine. Again and again.",
@@ -682,8 +778,9 @@ ADDS = {
     "tests": "the HTTP and DNS tests of the course's test site",
     "network-context": "the custom network context you added",
     "runbook": "the runbook you saved from AI Advisor",
+    "runbooks": "the runbooks Full internet link, Traffic surge on a server and Blocked host",
     "custom-dimension": "the custom dimension Network Assets",
-    "custom-apps": "the custom applications CRM and Orders App",
+    "custom-apps": "the custom applications CRM, Orders App and Infoblox Grid",
     "interface-rules": "the two interface classification rules",
 }
 
