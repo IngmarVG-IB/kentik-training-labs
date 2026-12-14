@@ -180,7 +180,7 @@ window.KlabArt = (() => {
       + path('M51 72 C 90 72, 96 46, 130 46 S 170 82, 206 72 S 236 60, 252 64', { s: 'var(--border-strong)', sw: 1.5, dash: '2 5' })
       + [[92, 58], [130, 46], [170, 66], [206, 72]].map(([x, y]) => circle(x, y, 5, { f: 'var(--teal-f)', s: 'var(--teal-s)' })).join('')
       + circle(268, 64, 18, { f: 'var(--blue-f)', s: 'var(--blue-s)' }) + path('M250 64 h36 M268 46 q-10 18 0 36 q10 -18 0 -36', { s: 'var(--blue-s)', sw: 1.1 })
-      + text(268, 100, 'example.com', { size: 11, c: 'var(--text-2)' })
+      + text(268, 100, 'test site', { size: 11, c: 'var(--text-2)' })
       + rect(104, 16, 52, 18, { f: 'var(--green-f)', s: 'var(--green-s)', rx: 9 }) + text(130, 25.5, '12 ms', { size: 10.5, w: 500, c: 'var(--green-h)' }),
 
     ai: () => rect(18, 18, 150, 44, { f: 'var(--gray-f)', s: 'var(--gray-s)', rx: 12 }) + path('M40 62 l-6 12 l16 -12', { f: 'var(--gray-f)', s: 'var(--gray-s)' })

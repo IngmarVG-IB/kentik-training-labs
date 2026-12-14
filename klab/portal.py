@@ -312,7 +312,7 @@ def _how(kind: str) -> str:
         "manual": "python3 lab.py portal reset takes these out with the rest, found by name.",
         "alert-policy": "In your portal's alerting, delete the policy you built for web-01.",
         "nms-device": "In your portal's NMS, remove the device at 127.0.0.1.",
-        "tests": "In your portal's synthetics, delete the two tests to example.com.",
+        "tests": "In your portal's synthetics, delete the three tests of the course's test site.",
         "network-context": "In AI Advisor's custom network context, remove the two lines you added about the Slow "
                            "internet site.",
         "runbook": "Delete the runbook you saved from AI Advisor.",

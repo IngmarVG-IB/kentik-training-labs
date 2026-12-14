@@ -34,6 +34,11 @@ TRACKS = [   # type: List[Dict]
 # instructor drives it on the big screen: the page shows no commands, questions or hints), guided (its steps
 # lead the way and lab.py fix makes the change: no customer questions), and portal_only (every step is in the
 # portal: like a tour, the page shows no commands, questions or hints).
+# The course's test site for the synthetics lab (Brian's VM running briandav22/site_for_synth, Dec 14, 2026).
+# A real public address, by Brian's choice: a test needs a target that answers on the internet.
+SYNTH_IP = "146.190.126.97"
+SYNTH_URL = "https://146-190-126-97.sslip.io/"
+
 LABS = [     # type: List[Dict]
     # ---------------------------------------------------------------- get set up
     {"id": "setup", "track": "setup", "engine": None, "label": "Setup", "title": "Set up your host", "art": "setup",
@@ -630,25 +635,36 @@ LABS = [     # type: List[Dict]
      "answer": "The customer first gives an out-of-date community string (netops-ro); the right one (kentik-ro) comes "
                "out when asked what changed. Needs the snmpd package on the host."},
     {"id": "synthetics", "track": "platform", "engine": None, "label": "Synthetics",
-     "title": "A ping test and a DNS test", "art": "synthetics",
+     "title": "Test a courier's website", "art": "synthetics",
      "time": 30, "level": "Easy", "course": "synth-lab",
-     "line": "Two tests from your own agent: what does the path feel like?",
-     "goal": "Run two tests from your own host and read what they measure.",
-     "find": ["What do latency, loss and jitter look like on a healthy path?", "Which hops does the path cross?",
-              "What would you alert on?"],
+     "line": "Three tests of one website, from your agent and Kentik's: how does it feel?",
+     "goal": "Test a real website from inside and outside, and read what each test measures.",
+     "find": ["What do latency, loss and jitter look like on a healthy path?",
+              "How long does the page take, and which file takes longest?",
+              "Does anything change while you watch? When, and which tests see it?"],
      "steps": [
          "In your portal, open your Universal Agent and turn on its capability for running synthetic tests.",
-         "In the synthetics section, create a network test (ping and traceroute) to `example.com` from your private agent.",
-         "Create a DNS test that looks up `example.com`, also from your private agent.",
-         "Wait for a few results. On the network test, read latency, loss and jitter, then follow the path hop by hop.",
-         "On the DNS test, read the answer and how long it took. What would you alert on?",
+         {"portal": True, "cmd": SYNTH_IP, "text": "Create a network test (ping and traceroute) to this address, the "
+          "course's test site, from your private agent and one of Kentik's global agents."},
+         {"portal": True, "cmd": SYNTH_URL, "text": "Create a page load test of its web page, from the same two agents."},
+         {"portal": True, "cmd": SYNTH_URL + "health", "text": "Create an HTTP test of its health page, the same way."},
+         "Read latency, loss and jitter, follow the path hop by hop, and see how long the page takes, file by file.",
+         "Leave all three running and look again before the debrief. Did anything change, and when? What would you alert on?",
      ],
-     "look": "Two tests with results from your own agent: a path with hops on one, a resolved address and a time on the other.",
-     "stuck": "No results yet? Check the agent shows the test capability as running, and give the test two full intervals.",
-     "key": "Flow says what happened. A test says what it felt like.",
+     "look": "Three tests with results from two agents: a path with hops, a page load time file by file, and a health "
+             "check.",
+     "stuck": "No results yet? Check the agent shows the test capability as running, and give each test two full "
+              "intervals. If the page won't load in a browser, tell the instructor.",
+     "key": "Flow says what happened. A test says what it felt like, from where your users are.",
      "needs": ["agent"], "adds": ["tests"],
-     "answer": "example.com is a reserved example domain that resolves and answers on the real internet, so it is safe "
-               "to test. Kentik SE team: confirm the portal steps and labels in the students' portals."},
+     "answer": "The test site (Brian's VM, site_for_synth) is slow for ten minutes from :05 and :35 past every hour "
+               "(UTC): ping replies get about 250 ms more delay with 5% loss, the page waits 1.5 s and its tracking "
+               "map 8 s, and /health never slows, so the server is fine and the slowness is the network and that one "
+               "file. Start the lab at about :55 or :25 so a slow spell lands while it runs, or run `sudo synthctl "
+               "slow on` on the VM (`synthctl status` shows the clock; `sudo synthctl slow auto` goes back). If the "
+               "VM's address changes, change SYNTH_IP and SYNTH_URL in catalog.py. Kentik SE team: confirm the "
+               "portal steps and labels, the test type names, and that a private agent on the Universal Agent can "
+               "run a page load test, in the students' portals."},
 ]
 
 # What each kind of thing a lab adds is called on the site, and whether a reset can take it out.
@@ -658,7 +674,7 @@ ADDS = {
     "devices": "the labs' other eight devices and their seven sites",
     "alert-policy": "the alert policy you built",
     "nms-device": "this host as a device in NMS",
-    "tests": "the ping and DNS tests to example.com",
+    "tests": "the three tests of the course's test site",
     "network-context": "the custom network context you added",
     "runbook": "the runbook you saved from AI Advisor",
     "custom-dimension": "the custom dimension Network Assets",
