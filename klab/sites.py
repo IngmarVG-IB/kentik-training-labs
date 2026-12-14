@@ -1,4 +1,4 @@
-"""The five sites: one device each, everyday traffic all day, and each site's problem on a half-hourly cycle.
+"""The sites: one device each, everyday traffic all day, and each site's problem on a half-hourly cycle.
 
 Brian, Dec 4, 2026: a new portal takes 15 to 20 minutes to fill, so the class sets everything up first and comes
 back to it. `lab.py up` starts the sites with the lab network and adds them to the student's portal. Each site is
@@ -17,13 +17,18 @@ Each site is one of the course's cases, and its addresses say which: 10.11 is ca
 Alto firewall sending PAN-OS NetFlow (grid.py, panos.py; its hosts keep the grid lab's 10.70, 10.80 and 10.20). Addresses are illustrative: RFC 1918 inside,
 documentation ranges outside, except three real ones on purpose: case 1's updates (Microsoft) and case 2's C2 and
 S3, so Kentik's own enrichment has something to name.
+
+Every internet link is described `Transit: <provider>, <speed>` (Brian, Dec 14, 2026), one naming scheme across
+the customer, so the interface classification rule students write in the enrichment break marks each one Transit,
+External, with its provider. The seventh site, Duplication (dup.py), has three devices instead of one and no
+trouble: the same traffic all day, exported by every device on its path, for lab 14.
 """
 import ipaddress
 import random
 from collections import OrderedDict
 from typing import Dict, List, Optional, Tuple
 
-from . import blast, grid, site
+from . import blast, dup, grid, site
 from .netflow import rec
 
 CYCLE = 1800          # each site's problem comes back every half hour
@@ -49,7 +54,7 @@ SITES = [   # type: List[Dict]
      "story": "The office's internet link fills up and every page crawls.",
      "answer": "Nearly every user pulls software updates from 13.64.0.221 (Microsoft) at once, filling the 100 Mbps internet "
                "link (Gi0/0/0) for ten minutes. Spread or cache the updates.",
-     "ifs": OrderedDict([(1, ("GigabitEthernet0/0/0", 100 * M, "Internet: ISP, 100 Mbps")),
+     "ifs": OrderedDict([(1, ("GigabitEthernet0/0/0", 100 * M, "Transit: ISP-A, 100 Mbps")),
                          (2, ("GigabitEthernet0/0/1", 1 * G, "LAN: office users"))]),
      "lan": 2, "wan": 1, "users": ("10.11.20.0/24", 40), "rate": 5.0, "services": _SAAS},
     # Brian, Dec 11, 2026: the blast radius story (klab/blast.py), on this one router.
@@ -59,7 +64,7 @@ SITES = [   # type: List[Dict]
                "with LDAP. After it: it scans the HR and eng VLANs on 445 (10.42.9.12 and 10.42.12.30 answer), reads "
                "about 100 MB a minute from fs01 and sends about 90 MB a minute to S3 (52.217.94.208), tries "
                "payments-db on 1433 with no reply, and 10.42.9.12 starts calling 143.255.14.147 too.",
-     "ifs": OrderedDict([(1, ("GigabitEthernet0/0/0", 1 * G, "Internet: ISP, 1 Gbps")),
+     "ifs": OrderedDict([(1, ("GigabitEthernet0/0/0", 1 * G, "Transit: ISP-A, 1 Gbps")),
                          (2, ("GigabitEthernet0/0/1", 1 * G, "Finance VLAN 10.42.7.0/24")),
                          (3, ("GigabitEthernet0/0/2", 1 * G, "HR VLAN 10.42.9.0/24")),
                          (4, ("GigabitEthernet0/0/3", 1 * G, "Eng VLAN 10.42.12.0/24")),
@@ -70,7 +75,7 @@ SITES = [   # type: List[Dict]
      "story": "The public website stops answering.",
      "answer": "A UDP flood from source port 53 (a DNS reflection pattern) from hundreds of outside addresses at web-01 "
                "(10.13.60.10), about 880 Mbps on the 1 Gbps internet link; customers get no replies.",
-     "ifs": OrderedDict([(1, ("GigabitEthernet0/0/0", 1 * G, "Internet: ISP, 1 Gbps")),
+     "ifs": OrderedDict([(1, ("GigabitEthernet0/0/0", 1 * G, "Transit: ISP-B, 1 Gbps")),
                          (2, ("GigabitEthernet0/0/1", 1 * G, "DMZ: web servers")),
                          (3, ("GigabitEthernet0/0/2", 1 * G, "LAN: users"))]),
      "lan": 3, "wan": 1, "dmz": 2, "users": ("10.13.20.0/24", 20), "rate": 2.0, "inbound": 12.0,
@@ -112,6 +117,7 @@ BAD_HOST = blast.C2                   # DNS alert: the outside address it calls 
 BAD_DOMAIN = blast.BAD_NAME
 _OUTSIDE = ["192.0.2.%d", "198.51.100.%d", "203.0.113.%d"]
 _KNOWN = {s[1] for s in _SAAS} | {blast.C2, blast.S3}     # the attack and the customers never borrow a known address
+_TRANSIT = set()        # the internet links' addresses, filled in on first use
 
 # The labs' own three devices answer SNMP too. Their interface speeds (site.py names the interfaces).
 _LAB_SPEEDS = {("branch-rtr-01", 1): 100 * M}
@@ -130,7 +136,7 @@ def users(s: Dict) -> List[str]:
 
 
 def alias_ips() -> List[str]:
-    return [s["ip"] for s in SITES]
+    return [s["ip"] for s in SITES] + [d["ip"] for d in dup.DEVICES.values()]
 
 
 def devices() -> "OrderedDict[str, Dict]":
@@ -145,7 +151,31 @@ def devices() -> "OrderedDict[str, Dict]":
         out[name] = {"ip": d["ip"], "kind": d["kind"], "site": LAB_SITE, "ifs": ifs}
     for s in SITES:
         out[s["device"]] = {"ip": s["ip"], "kind": s.get("kind", "router"), "site": s["name"], "ifs": s["ifs"]}
+    for name, d in dup.DEVICES.items():
+        out[name] = {"ip": d["ip"], "kind": d["kind"], "site": dup.NAME, "ifs": d["ifs"]}
+    _addresses(out)
     return out
+
+
+def _addresses(devs: "OrderedDict[str, Dict]") -> None:
+    """Every interface's address, as SNMP's ipAddrTable gives it, so the portal's interface lists show one (Kentik
+    can leave interfaces with no address out of interface classification). Each internet link, described
+    `Transit: ...`, gets a /30 from 192.0.2.0/24; every other interface 172.16.<device>.<n>/30. Illustrative."""
+    t = 0
+    for n, d in enumerate(devs.values()):
+        d["addrs"] = OrderedDict()
+        for k, (idx, (_, _, alias)) in enumerate(d["ifs"].items()):
+            if alias.startswith("Transit:"):
+                d["addrs"][idx] = ("192.0.2.%d" % (4 * t + 2), "255.255.255.252")
+                t += 1
+            else:
+                d["addrs"][idx] = ("172.16.%d.%d" % (n, 4 * k + 1), "255.255.255.252")
+
+
+def transit_addresses() -> List[str]:
+    """The internet links' own addresses: no made-up outside host borrows one."""
+    return [ip for d in devices().values() for idx, (ip, _) in d["addrs"].items()
+            if d["ifs"][idx][2].startswith("Transit:")]
 
 
 def _long_name(short: str) -> str:
@@ -155,8 +185,13 @@ def _long_name(short: str) -> str:
     return short
 
 
+def site_ids() -> List[Tuple[Optional[str], str]]:
+    """(id, name) of every site, the lab network's (no id) first."""
+    return [(None, LAB_SITE)] + [(s["id"], s["name"]) for s in SITES] + [("dup", dup.NAME)]
+
+
 def site_names() -> List[str]:
-    return [LAB_SITE] + [s["name"] for s in SITES]
+    return [n for _, n in site_ids()]
 
 
 # ------------------------------------------------------------------ the clock
@@ -249,9 +284,11 @@ def _dns(s, interval, now, rng, on, a, out):
 
 
 def _outside(rng: random.Random, ranges: List[str]) -> str:
+    if not _TRANSIT:
+        _TRANSIT.update(transit_addresses())
     while True:
         ip = rng.choice(ranges) % rng.randint(1, 254)
-        if ip not in _KNOWN:
+        if ip not in _KNOWN and ip not in _TRANSIT:
             return ip
 
 
@@ -288,12 +325,13 @@ _TRAFFIC = {"slow": _slow, "dns": _dns, "web": _web, "branch": _branch, "grid": 
 
 
 def generate(interval: float, now: float, rng: random.Random, epochs: Optional[Dict] = None) -> Dict[str, List[Dict]]:
-    """One tick of every site's traffic, by router."""
+    """One tick of every site's traffic, by device."""
     out = OrderedDict()
     for s in SITES:
         recs = []
         _TRAFFIC[s["id"]](s, interval, now, rng, active(s, epochs, now), age(s, epochs, now), recs)
         out[s["device"]] = recs
+    out.update(dup.generate(interval, now, rng))
     return out
 
 

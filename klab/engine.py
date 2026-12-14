@@ -1,6 +1,6 @@
 """The background sender: every second, each made-up device exports the flows it saw.
 
-The labs' three devices send what a lab tells them to (port, address, sampling). The five sites' devices always
+The labs' three devices send what a lab tells them to (port, address, sampling). The other sites' devices always
 send to the agent's flow port, unsampled. Every device also answers SNMP on its own address with counters from the
 traffic it really carried (when the engine runs as root, which port 161 needs), and sends syslog and traps.
 
@@ -29,7 +29,7 @@ class Engine:
         self.since = time.time()
         self.errors = {}
         self.log = log or (lambda msg: None)
-        self.devices = sites.devices()  # every device on the host: the labs' three, then the sites' four
+        self.devices = sites.devices()  # every device on the host: the labs' three, then the other sites' eight
         self.boot = {d: self.since - 86400 - 3600 * i for i, d in enumerate(self.devices)}
         self.counters = {}              # (device, ifIndex) -> [in octets, in packets, out octets, out packets]
         self.link = {}                  # (device, ifIndex) -> (1 up or 2 down, when it last changed)

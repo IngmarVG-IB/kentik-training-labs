@@ -73,7 +73,7 @@ class SenderTest(unittest.TestCase):
         rc, text, popen, alive = self.up()
         self.assertEqual(rc, 0, text)
         self.assertIn("older copy of the labs", text)
-        self.assertIn("The lab network is up: 8 devices in 6 sites", text)
+        self.assertIn("The lab network is up: 11 devices in 7 sites", text)
         self.assertFalse(alive)
         popen.assert_called_once()
         with open(self.pidfile) as f:

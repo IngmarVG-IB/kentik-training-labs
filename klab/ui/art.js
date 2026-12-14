@@ -90,6 +90,25 @@ window.KlabArt = (() => {
           + circle(234, y, 1.8, { f: 'var(--purple-s)' });
       }).join(''),
 
+    // classify (Brian, Dec 14, 2026): one router's interfaces, each with the label a rule gave it.
+    classify: () => box(16, 30, 62, 70, 'teal', 8) + path('M30 65 h30 M54 59 l6 6 -6 6', { s: 'var(--teal-s)', sw: 1.4 })
+      + [44, 65, 86].map(y => rect(74, y - 4, 8, 8, { f: 'var(--teal-s)', rx: 1.5 })).join('')
+      + [[44, 'Transit · ISP-A', 'purple'], [65, 'Transit · ISP-B', 'purple'], [86, 'Backbone', 'gray']].map(([y, t, c]) =>
+        path(`M82 ${y} h40`, { s: 'var(--border-strong)', sw: 1.4 })
+        + path(`M132 ${y - 9} h146 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-146 l-8 -9 z`, { f: `var(--${c}-f)`, s: `var(--${c}-s)`, sw: 1.1 })
+        + circle(134, y, 1.8, { f: `var(--${c}-s)` })
+        + text(144, y + 0.5, t, { a: 'start', size: 11, mono: true, c: `var(--${c}-h)` })).join(''),
+
+    // duplication (Brian, Dec 14, 2026): the symptom only, the ISPs' bill and Kentik's total disagreeing.
+    duplication: () => rect(18, 16, 96, 98, { f: 'var(--surface-1)', s: 'var(--border-strong)', rx: 8 })
+      + text(30, 34, 'ISP bills', { a: 'start', size: 11, c: 'var(--text-3)' })
+      + text(66, 62, '400 Mbps', { size: 16, w: 500, c: 'var(--text)' })
+      + path('M30 84 h70 M30 96 h52', { s: 'var(--border)', sw: 2 })
+      + text(148, 64, '≠', { size: 26, w: 500, c: 'var(--amber-t)' })
+      + win(182, 16, 104, 98)
+      + text(234, 46, '1.6 Gbps', { size: 16, w: 500, c: 'var(--purple-t)' })
+      + bars(196, 60, 76, 44, [.95, .9, .97, .92, .96], 'var(--c-purple)'),
+
     // still-nothing (Brian, Dec 11, 2026): one router, SNMP answering and its flow IP set, still no flow. The
     // symptom only: never where the flow goes.
     'still-nothing': () => router(16, 53)

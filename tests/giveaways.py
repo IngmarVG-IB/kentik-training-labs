@@ -12,5 +12,6 @@ GIVEAWAYS = {
     11: [snmp.COMMUNITY],
     12: ["MPLS", " LTE", "backup", "failover", "linkDown", "UPDOWN", "GigabitEthernet0/0/0", "Gi0/0/0", "WAN primary",
          "20 Mbps"],
+    14: ["three records", "three copies", "counted three times", "de-dup"],
     13: ["apac-sdwan", "SD-WAN", "deny", "denied", "zone", "ethernet1/4", "security rule", "policy"],
 }

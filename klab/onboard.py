@@ -7,7 +7,7 @@ as it is, so running it again is safe, and nothing is ever removed. `--update` s
 the labs add them (and adds NMS to them), which undoes any lab fix made to them in the portal.
 
 `python3 lab.py portal reset` (reset() below; Brian, Dec 6, 2026: "remove everything from my portal and start
-fresh") removes the labs' eight devices and six sites, found by name, after asking. Nothing else: the Universal
+fresh") removes the labs' eleven devices and seven sites, found by name, after asking. Nothing else: the Universal
 Agent stays, as the labs need it, and so does anything the labs didn't add. Delete calls from Kentik's public API
 schema (github.com/kentik/api-schema-public, read Dec 6, 2026): DELETE /device/v202504beta2/device/{id} and
 DELETE /site/v202509/sites/{id}. Not yet run against a real portal.
@@ -17,8 +17,8 @@ Site API v202509, Device API v202504beta2. Kentik's batch calls answer 200 even 
 failure is retried alone to get Kentik's reason, and the device list is read back to check. HTTP 429 is retried
 with backoff.
 
-Sites: "Lab network" for the labs' own three devices, then one per use case (sites.SITES).
-Devices: all eight, each in its site, sending flow from its loopback address, sample rate 1 (the labs send every
+Sites: "Lab network" for the labs' own three devices, then one per use case (sites.site_ids()).
+Devices: all eleven, each in its site, sending flow from its loopback address, sample rate 1 (the labs send every
 flow), on the portal's Free Flowpak Plan. With a Universal Agent ID and the name of an SNMP credential in the portal (SNMP v2c, community public),
 each device also gets NMS polling of that same address, through that agent.
 
@@ -44,7 +44,8 @@ GRPC = {"us": "https://grpc.api.kentik.com", "eu": "https://grpc.api.kentik.eu"}
 DEVICE_PATH = "/device/v202504beta2/device"
 SITE_PATH = "/site/v202509/sites"
 DATA_CENTER, BRANCH = "SITE_TYPE_DATA_CENTER", "SITE_TYPE_BRANCH"
-SITE_TYPE = {"slow": BRANCH, "dns": BRANCH, "web": DATA_CENTER, "branch": BRANCH, "grid": DATA_CENTER}   # the lab network: data center
+SITE_TYPE = {"slow": BRANCH, "dns": BRANCH, "web": DATA_CENTER, "branch": BRANCH, "grid": DATA_CENTER,
+             "dup": BRANCH}   # the lab network: data center
 PAUSE = 0.5                 # seconds between calls, well inside the API's rate limits
 LOTS = 1000000              # a plan that doesn't say how many devices it takes
 FLOW_PLAN = "Free Flowpak Plan"     # where flow devices go (Brian, Dec 6, 2026); other plans can refuse them
@@ -185,7 +186,7 @@ def new_site(s_id: Optional[str], name: str) -> Dict:
 
 
 def build_devices(cfg: Dict[str, str], plan_id, site_ids: Dict[str, object], flow: str = "netflow") -> List[Dict]:
-    """The eight devices, as the Device API takes them, without ids. With sFlow, each device's sample rate is the
+    """The labs' devices (sites.devices()), as the Device API takes them, without ids. With sFlow, each device's sample rate is the
     one it samples at, which every sample carries too; with NetFlow the devices don't sample, so it's 1."""
     out = []
     for name, d in sites.devices().items():
@@ -250,7 +251,7 @@ def dry_run(cfg: Dict[str, str], say: Callable = print, flow: str = "netflow") -
     """What onboarding would send. Calls nothing."""
     plan = int(cfg["plan"]) if str(cfg.get("plan", "")).isdigit() else "(the id of your portal's %s, found when it runs)" % FLOW_PLAN
     say("# Sites, added unless your portal has one with the same name: POST %s" % SITE_PATH)
-    for s_id, name in [(None, sites.LAB_SITE)] + [(s["id"], s["name"]) for s in sites.SITES]:
+    for s_id, name in sites.site_ids():
         say(json.dumps({"site": new_site(s_id, name)}))
     say("# Devices, added unless your portal has one with the same name: POST %s/batch_create" % DEVICE_PATH)
     ids = {n: "(the id of site %s)" % n for n in sites.site_names()}
@@ -261,7 +262,7 @@ def dry_run(cfg: Dict[str, str], say: Callable = print, flow: str = "netflow") -
 
 def onboard(cfg: Dict[str, str], update: bool = False, say: Callable = print,
             client: Optional[Client] = None, flow: str = "netflow", switched: bool = False) -> bool:
-    """Add what's missing, then check. Returns True when all six sites and eight devices are in the portal.
+    """Add what's missing, then check. Returns True when all seven sites and eleven devices are in the portal.
     flow: what the devices send, which sets their sample rate; switched: it just changed (lab.py up --flow)."""
     if not (cfg.get("email") and cfg.get("token")):
         say("No portal details on this host yet. Add yours:  python3 lab.py portal set")
@@ -354,7 +355,7 @@ def _sites(c: Client, say: Callable) -> Dict[str, object]:
     """Site name -> id, adding the missing ones. A portal that refuses the branch type gets a data center."""
     have = {s.get("title"): s.get("id") for s in c.sites()}
     added = []
-    for s_id, name in [(None, sites.LAB_SITE)] + [(s["id"], s["name"]) for s in sites.SITES]:
+    for s_id, name in sites.site_ids():
         if have.get(name) is not None:
             continue
         body = new_site(s_id, name)

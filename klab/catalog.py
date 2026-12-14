@@ -99,7 +99,7 @@ LABS = [     # type: List[Dict]
      "key": "Discovery finds a device by asking it over SNMP. Flow needs one more thing: the address its flow comes "
             "from.",
      "needs": ["agent"], "adds": ["manual"],
-     "answer": "lab.py up --no-portal starts all eight devices without touching the portal. The three to discover are "
+     "answer": "lab.py up --no-portal starts all eleven devices without touching the portal. The three to discover are "
                "the lab network: edge-rtr-01 (10.1.0.1), core-sw-01 (10.1.0.2) and branch-rtr-01 (10.2.0.1). Each "
                "answers SNMP v2c with community public on its own address, and sends flow from that same address, "
                "so the flow IP is the address it was found at. Keeping the names matters: the next step, lab.py up, "
@@ -112,7 +112,7 @@ LABS = [     # type: List[Dict]
                "take the device's sysName."},
     {"id": "start", "track": "setup", "engine": None, "label": "Setup", "title": "Onboard the rest of the labs",
      "art": "start", "time": 10, "level": "Start here", "course": "get-connected",
-     "line": "Six sites and the five other sites' devices, added to your portal by one command.",
+     "line": "Seven sites and the other sites' devices, added to your portal by one command.",
      "goal": "Save your portal's details on your host, and let the labs add the rest of the customer to your portal.",
      "find": ["Which sites and devices did it add?", "Is every device sending?",
               "How long does a new portal take to show traffic?"],
@@ -130,20 +130,20 @@ LABS = [     # type: List[Dict]
          {"cmd": "python3 lab.py portal set", "text": "Paste them in as it asks: your email, your API token, the "
           "region (`us`), your Agent ID, and `klab` for the SNMP credential. Every new terminal gets them as "
           "environment variables."},
-         {"cmd": "sudo python3 lab.py up", "text": "Add the rest: six sites, four routers and a firewall. Your three devices "
+         {"cmd": "sudo python3 lab.py up", "text": "Add the rest: seven sites and eight more devices. Your three devices "
           "stay as you made them."},
          "In your portal, put your three devices in the site **Lab network**.",
          {"cmd": "python3 lab.py status", "text": "See the sites and their devices. Leave it running: a new portal "
           "takes 15 to 20 minutes to show traffic."},
      ],
-     "look": "lab.py up ends with \"Checked: all 8 devices and 6 sites are in your portal\", your three devices are "
+     "look": "lab.py up ends with \"Checked: all 11 devices and 7 sites are in your portal\", your three devices are "
              "in Lab network, and status lists every device sending.",
      "stuck": "Kentik didn't take your details? Check them with python3 lab.py portal. Anything else: keep the message "
               "on screen and ask your instructor. Running up again is safe.",
      "key": "Three devices by hand, the rest by one command: the API does what you just did, for as many devices as "
             "a customer has.",
      "needs": ["agent", "manual"], "adds": ["devices"],
-     "answer": "lab.py up adds six sites and the other five sites' devices through the Kentik API, only what's missing: the "
+     "answer": "lab.py up adds seven sites and the other sites' eight devices through the Kentik API, only what's missing: the "
                "three devices added by hand are there already (found by name, or by flow IP), so it leaves them "
                "alone, and the student puts them in Lab network. With an agent ID and an SNMP credential's name it "
                "also sets up NMS for the devices it adds. They go on the portal's Free Flowpak Plan: other plans can "
@@ -164,26 +164,28 @@ LABS = [     # type: List[Dict]
      "line": "Your portal has data now. A tour with your instructor: your devices, then Data Explorer.",
      "goal": "With your instructor, check your devices are in and sending, then see your traffic by site, by "
              "application and by device.",
-     "find": ["Are all eight of your devices in your portal?", "Which of them are sending traffic?",
+     "find": ["Are all eleven of your devices in your portal?", "Which of them are sending traffic?",
               "What does your traffic look like by site, by application and by device?"],
      "steps": [
          "Follow along with your instructor: you go through this one together, on the big screen.",
-         "In your portal, open the list of devices. Are all eight there? Which ones are sending traffic?",
+         "In your portal, open the list of devices. Are all eleven there? Which ones are sending traffic?",
          "In **Data Explorer**, show the last hour grouped by site. How is the traffic split between sites?",
          "Now group by application. What is the network carrying?",
          "Now group by device. Which devices carry the most?",
      ],
-     "look": "Your eight devices, each sending, and the last hour by site, by application and by device.",
+     "look": "Your eleven devices, each sending, and the last hour by site, by application and by device.",
      "stuck": "No traffic yet? A new portal takes 15 to 20 minutes. Lost? Follow your instructor's screen.",
      "key": "One set of flow, three questions: group by site, by application or by device. The site isn't in the "
             "flow record: Kentik adds it from the device.",
      "needs": ["agent", "devices"], "adds": [],
      "answer": "Nothing is wrong: this is an instructor-led tour (Brian, Dec 7, 2026). Drive it on the big screen "
-               "and let the room follow. 1. The devices list: all eight, three added by hand and the rest by "
+               "and let the room follow. 1. The devices list: all eleven, three added by hand and the rest by "
                "lab.py up. Lab network (edge-rtr-01 10.1.0.1, core-sw-01 10.1.0.2, branch-rtr-01 10.2.0.1), Slow "
                "internet (slow-edge-01 10.11.0.1), DNS alert (dns-edge-01 10.12.0.1), Website down (web-edge-01 "
-               "10.13.0.1), Branch outage (branch-edge-01 10.14.0.1) and Grid offline (dc-fw-01 10.15.0.1, a Palo Alto firewall). Show which are sending flow. 2. Data "
-               "Explorer, last hour, group by site: six sites, each from its devices. 3. Group by application: "
+               "10.13.0.1), Branch outage (branch-edge-01 10.14.0.1), Grid offline (dc-fw-01 10.15.0.1, a Palo "
+               "Alto firewall) and Duplication (dup-edge-01 10.16.0.1, dup-fw-01 10.16.0.2, dup-core-01 "
+               "10.16.0.3). Show which are sending flow. 2. Data "
+               "Explorer, last hour, group by site: seven sites, each from its devices. 3. Group by application: "
                "web, DNS and the rest. 4. Group by device: the three Lab network devices see much of the same "
                "traffic, which comes back on day 1. Point out the time range, the units and the table under the "
                "chart as you go. Each site's trouble runs ten minutes in every thirty: don't explain it yet, those "
@@ -228,6 +230,45 @@ LABS = [     # type: List[Dict]
                "only, so leave five minutes before Data Explorer. Kentik SE team: confirm the custom dimension "
                "name rule (Kentik may want a c_ prefix), that a populator can match source or destination, that a "
                "custom application takes a protocol, port and addresses, and that both apply only to new flow."},
+    # Brian, Dec 14, 2026: interface classification, the second half of the enrichment break. Every internet link in
+    # the labs is described "Transit: <provider>, <speed>", so one regex rule marks them all and names the provider;
+    # lab 14 (Duplication) counts traffic with it. From kb.kentik.com's Interface Classification page (updated Oct
+    # 30, 2025), as Brian pasted it.
+    {"id": "classify", "track": "flow", "engine": None, "label": "Enrichment", "title": "Classify your interfaces",
+     "art": "classify", "time": 10, "level": "Easy", "course": "enrich-why",
+     "line": "Mark which interfaces face the internet, and who is on the other end.",
+     "goal": "Every internet link here is described like `Transit: ISP-A, 1 Gbps`. Write two rules: those links "
+             "as Transit, named for their provider, and everything else as Backbone.",
+     "find": ["Which of your interfaces face the internet?", "Who is the provider on each one?",
+              "What can a rule match on?"],
+     "steps": [
+         {"portal": True, "cmd": "^Transit: ([^,]+)", "text": "In **Settings**, open **Interface Classification** and "
+          "click **Add Rule**. Under **IF**, choose **Interface Description**, **matches regex**, and paste this."},
+         {"portal": True, "cmd": "$1", "text": "Under **THEN**, choose **Transit** and leave Network Boundary on "
+          "**Auto**. Paste this as the **Provider**: what the brackets caught."},
+         "Click **Test Rule** to see which interfaces it catches, then **Add Rule**.",
+         {"portal": True, "cmd": ".*", "text": "Add a second rule under it, for every other description: "
+          "**Backbone**. The first rule that matches wins."},
+         "Watch the **Classified Devices** ring, and click a device to see its interfaces' labels.",
+     ],
+     "look": "Two rules; six internet links on five devices marked Transit, with ISP-A or ISP-B as their provider; "
+             "every other interface Backbone; the ring at 100%.",
+     "stuck": "The rule catches nothing? In **Settings**, **Interfaces**, check the lab devices' interfaces have "
+              "descriptions. No descriptions means they aren't polled over SNMP yet: ask your instructor.",
+     "key": "One naming scheme, one rule: every internet link is marked, and named for its provider.",
+     "needs": ["agent", "devices"], "adds": ["interface-rules"],
+     "answer": "Rule 1: Interface Description matches regex ^Transit: ([^,]+), Transit, boundary Auto (External), "
+               "Provider $1. It catches six links on five devices: edge-rtr-01 Gi0/0/1 (ISP-A), slow-edge-01 and "
+               "dns-edge-01 Gi0/0/0 (ISP-A), web-edge-01 Gi0/0/0 (ISP-B), and dup-edge-01 Gi0/0/0 (ISP-A) and "
+               "Gi0/0/1 (ISP-B). Rule 2: Interface Description matches regex .*, Backbone (Internal): everything "
+               "else. Every lab interface also has an address (the internet links 192.0.2.x, the rest 172.16.x), "
+               "in case the portal leaves out interfaces with none. Provider is looked up when a query runs, so it "
+               "shows at once, on old flow too; Network Boundary and Connectivity Type go into Kentik's devices "
+               "database, updated every three hours, and only flow that arrives after that carries them. Do this "
+               "break well before lab 14. Kentik SE team: confirm the lab devices' interfaces show their "
+               "descriptions in Settings, Interfaces when polled through the Universal Agent; whether Exclude "
+               "interfaces with no IP Address is on by default; how long Network Boundary takes to reach Data "
+               "Explorer; and that Backbone's Auto boundary is Internal."},
     # Guided from the page (Brian, Dec 11, 2026): one device, one tcpdump, and lab.py fix has the customer fix it.
     # No customer questions on its page.
     {"id": "lab-2", "track": "flow", "engine": 2, "guided": True, "label": "Lab 2", "art": "still-nothing",
@@ -282,6 +323,38 @@ LABS = [     # type: List[Dict]
                "internal server: app-01 (10.1.60.25). DNS (UDP 53 to 198.51.100.53) has the most flows and the fewest "
                "bytes. edge-rtr-01 and core-sw-01 send the most flow. The HQ total doubles across all devices because "
                "each conversation is seen by two of them. Run it as a race in pairs."},
+
+    # Brian, Dec 14, 2026: right after the duplication lesson. Three devices on one path, each exporting the same
+    # conversations (klab/dup.py); counted at the internet links with the rules from the enrichment break.
+    {"id": "dup", "track": "explore", "engine": 14, "label": "Lab 14", "art": "duplication",
+     "time": 15, "level": "Easy", "course": "duplication", "portal_only": True,
+     "line": "The ISPs bill for one number. Kentik shows about three times it.",
+     "goal": "Find out why the totals differ, and count the office's internet traffic once.",
+     "find": ["How many devices report the same traffic?", "Where does the traffic come in from the internet?",
+              "What does each ISP carry?"],
+     "steps": [
+         "In **Data Explorer**, filter to the site `Duplication`, take off every dimension, and look at the last hour "
+         "in bits per second. Note the total.",
+         "Group by **Device Name**. How many devices report this traffic, and how do their totals compare?",
+         "Group by **Source Provider** instead. Which rows are the ISPs, and what do they add up to?",
+         "Filter on **Source Network Boundary** equals **External**. Does it match the ISPs' bills? If it's empty, "
+         "give the rule from the enrichment break more time.",
+     ],
+     "look": "Three devices with nearly the same total, and ISP-A and ISP-B adding up to about 400 Mbps: what the "
+             "ISPs bill.",
+     "stuck": "No ISPs under Source Provider? Check your rules in **Interface Classification** caught the internet "
+              "links. Stay on the one site.",
+     "key": "Kentik keeps every copy. To measure, count at the door the traffic came in by.",
+     "needs": ["agent", "devices", "interface-rules"], "adds": [],
+     "answer": "Every conversation crosses dup-core-01 (Eth1/1 to Eth1/49), dup-fw-01 (Gi0/0 to Gi0/1) and "
+               "dup-edge-01 (Gi0/0/2 to an ISP link), and each exports it. Grouped by device, the three are nearly "
+               "equal; the site total is about three times what the ISPs carry. Source Provider: ISP-A (203.0.113.x: "
+               "video calls and web) about 300 Mbps, ISP-B (198.51.100.x: the CRM, file sync and DNS) about 100 "
+               "Mbps; the rows with no provider are the inside copies and the uploads. Source Network Boundary "
+               "External gives the same once the classification reaches new flow (up to three hours). Filtering "
+               "to dup-edge-01 alone also works: one point of view. Uploads count once with Destination Provider "
+               "or Destination Network Boundary External. Kentik SE team: confirm the dimension names Source "
+               "Provider and Source Network Boundary as Data Explorer shows them."},
 
     # ---------------------------------------------------------------- cases
     # Brian, Dec 11, 2026: his grid lab from presentation-hub, after the lesson on what vendors put in flow records
@@ -421,7 +494,7 @@ LABS = [     # type: List[Dict]
      "stuck": "A vague answer? Add the site, a device or an address, and a time range, to the question.",
      "key": "AI Advisor runs the same queries you learned today. Check its work.",
      "needs": ["agent", "devices"], "adds": [],
-     "answer": "First look: eight devices in six sites; Website down usually sends the most (its attack), then the "
+     "answer": "First look: eleven devices in seven sites; Website down usually sends the most (its attack), then the "
                "Lab network. Common questions: app-01 (10.1.60.25), software updates (13.64.0.221) and the shop "
                "(203.0.113.10) on top; https moves the most bytes; DNS has the most flows and the fewest bytes. "
                "Case 1: software updates from 13.64.0.221, Microsoft by Source ASN and Source Public Cloud Provider, "
@@ -582,7 +655,7 @@ LABS = [     # type: List[Dict]
 ADDS = {
     "agent": "your Universal Agent",
     "manual": "edge-rtr-01, core-sw-01 and branch-rtr-01, the three devices you added by hand",
-    "devices": "the labs' other five devices and their six sites",
+    "devices": "the labs' other eight devices and their seven sites",
     "alert-policy": "the alert policy you built",
     "nms-device": "this host as a device in NMS",
     "tests": "the ping and DNS tests to example.com",
@@ -590,6 +663,7 @@ ADDS = {
     "runbook": "the runbook you saved from AI Advisor",
     "custom-dimension": "the custom dimension Network Assets",
     "custom-apps": "the custom applications CRM and Orders App",
+    "interface-rules": "the two interface classification rules",
 }
 
 

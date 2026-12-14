@@ -1,6 +1,6 @@
 # Kentik training labs
 
-Hands-on labs for the Kentik training course. They live in the course's repo, in `labs/` (since Dec 3, 2026), and the course serves them at `/labs/`: the **Labs** button at the top right of the course. Students get this folder on their lab hosts from the public repo [kentik-training-labs](https://github.com/briandav22/kentik-training-labs), a copy of it, since the course repo is private. One command plays a made-up customer on your Linux host: seven devices in five sites send real NetFlow (or sFlow), SNMP, syslog and traps to the Kentik Universal Agent on the same host, and from there into your own Kentik portal. The same command adds those sites and devices to your portal through the Kentik API.
+Hands-on labs for the Kentik training course. They live in the course's repo, in `labs/` (since Dec 3, 2026), and the course serves them at `/labs/`: the **Labs** button at the top right of the course. Students get this folder on their lab hosts from the public repo [kentik-training-labs](https://github.com/briandav22/kentik-training-labs), a copy of it, since the course repo is private. One command plays a made-up customer on your Linux host: eleven devices in seven sites send real NetFlow (or sFlow), SNMP, syslog and traps to the Kentik Universal Agent on the same host, and from there into your own Kentik portal. The same command adds those sites and devices to your portal through the Kentik API.
 
 In every lab you are the SE and the lab plays the customer. A ticket arrives. You ask questions, look at the host, fix what's wrong, and confirm it in Kentik.
 
@@ -27,22 +27,22 @@ Then add the lab network's three devices by hand, as a customer adds their first
 
 ```bash
 python3 lab.py portal set       # your email, API token and region; optionally the agent ID and SNMP credential
-sudo python3 lab.py up          # add the six sites, the other four routers and the firewall
+sudo python3 lab.py up          # add the other sites and their eight devices
 python3 lab.py status           # the sites, their routers, and what each device has sent
 ```
 
-`up` finds the three you added by name, or by flow IP if you renamed them, and leaves them as they are; put them in the site Lab network yourself. Skipping the hand step is fine too: `up` then adds all eight.
+`up` finds the three you added by name, or by flow IP if you renamed them, and leaves them as they are; put them in the site Lab network yourself. Skipping the hand step is fine too: `up` then adds all eleven.
 
-`portal set` saves the details in `~/.kentik.env` as `export` lines and adds one line to `~/.bashrc` that reads them, so every new terminal has `KENTIK_EMAIL` and `KENTIK_API_TOKEN`. If they're already in your environment, those win. `up` adds only what your portal doesn't have yet, so running it again is safe; it ends with a check that all seven devices and five sites are there.
+`portal set` saves the details in `~/.kentik.env` as `export` lines and adds one line to `~/.bashrc` that reads them, so every new terminal has `KENTIK_EMAIL` and `KENTIK_API_TOKEN`. If they're already in your environment, those win. `up` adds only what your portal doesn't have yet, so running it again is safe; it ends with a check that all eleven devices and seven sites are there.
 
 | Command | What it does |
 |---|---|
 | `sudo bash install-agent.sh` | Installs the Universal Agent on an upstart host (Ubuntu 14.04): paste the install command from your portal |
 | `sudo bash install-agent.sh --remove` | Takes the agent off the host again, to start over ([below](#starting-over-with-the-agent)). It asks first; `--yes` doesn't |
 | `python3 lab.py portal set` | Saves your Kentik email, API token, region and, for NMS, your agent's ID and SNMP credential name; then tests them |
-| `sudo python3 lab.py up` | Starts the network (eight devices in six sites) and adds it to your portal. `up --no-portal` only starts it; `up --flow sflow` makes every device send sFlow instead of NetFlow ([below](#netflow-or-sflow)) |
+| `sudo python3 lab.py up` | Starts the network (eleven devices in seven sites) and adds it to your portal. `up --no-portal` only starts it; `up --flow sflow` makes every device send sFlow instead of NetFlow ([below](#netflow-or-sflow)) |
 | `python3 lab.py onboard` | Adds the sites and devices to your portal on its own. `--dry-run` prints what it would send; `--update` sets the devices back to how the labs add them; `--check` says whether the three devices you added by hand are there, each with its flow IP, and changes nothing (it needs `portal set` first, so the onboard page leaves it out) |
-| `python3 lab.py portal reset` | Takes the labs' eight devices and six sites out of your portal, after asking (`--dry-run` only lists them). Your Universal Agent and anything else stays. `sudo python3 lab.py up` adds them again |
+| `python3 lab.py portal reset` | Takes the labs' eleven devices and seven sites out of your portal, after asking (`--dry-run` only lists them). Your Universal Agent and anything else stays. `sudo python3 lab.py up` adds them again |
 | `python3 lab.py status` | Whether the network is running and what it sends, which lab is open, and each site's clock |
 | `python3 lab.py labs` | Lists the labs |
 | `sudo python3 lab.py start <n>` | Opens lab n and shows its ticket. `start 0` is a healthy network |
@@ -98,7 +98,7 @@ sudo python3 lab.py ui          # prints a link with a key in it: open it in a b
 
 **Your portal.** Each student uses their own Kentik portal and their own API token, saved on their lab host with `python3 lab.py portal set` (above). `python3 lab.py portal` shows what's saved and tests it again; `python3 lab.py portal forget` removes it, and the line in `~/.bashrc`. The file is readable only by you, and the details are never shown again: a page sees only the token's last four characters. `lab.py up` and `lab.py onboard` add the labs' sites and devices from the terminal; the lab site's own buttons still change nothing in your portal (`PORTAL_WRITES` in `klab/portal.py`).
 
-**Reset** stops the lab network (`sudo python3 lab.py down`) and lists what the labs added to your portal. From your host's terminal, `python3 lab.py portal reset` takes out the eight devices and six sites; anything you made by hand in a lab (an alert policy, a test, a runbook) you remove by hand. Your Universal Agent always stays: the labs need it.
+**Reset** stops the lab network (`sudo python3 lab.py down`) and lists what the labs added to your portal. From your host's terminal, `python3 lab.py portal reset` takes out the eleven devices and seven sites; anything you made by hand in a lab (an alert policy, a test, a runbook, interface classification rules) you remove by hand. Your Universal Agent always stays: the labs need it.
 
 **Starting fresh:** `sudo python3 lab.py down`, then `python3 lab.py portal reset`, then `sudo python3 lab.py up`.
 
@@ -106,19 +106,21 @@ Steps you tick and labs you mark done are kept in your browser. Marking a lab do
 
 ## The network
 
-Five sites, each one router or a small network, each a use case to filter on in Data Explorer. A site's name is its symptom, never its cause.
+Seven sites, each one device or a small network, each a use case to filter on in Data Explorer. A site's name is its symptom, never its cause.
 
 | Site | Device | Sends from | What happens there |
 |---|---|---|---|
-| Lab network | `edge-rtr-01` (router), `core-sw-01` (switch), `branch-rtr-01` (router) | `10.1.0.1`, `10.1.0.2`, `10.2.0.1` | The labs' own network: labs 1, 2, 9 and 10 change it |
+| Lab network | `edge-rtr-01` (router), `core-sw-01` (switch), `branch-rtr-01` (router) | `10.1.0.1`, `10.1.0.2`, `10.2.0.1` | The labs' own network: labs 1, 2 and 10 change it |
 | Slow internet | `slow-edge-01` | `10.11.0.1` | Case 1 (lab 6) |
 | DNS alert | `dns-edge-01` | `10.12.0.1` | Case 2 (lab 7) |
 | Website down | `web-edge-01` | `10.13.0.1` | Case 3 (lab 8) |
 | Branch outage | `branch-edge-01` | `10.14.0.1` | Case 4 (lab 12) |
+| Grid offline | `dc-fw-01` (Palo Alto firewall) | `10.15.0.1` | The grid lab (lab 13) |
+| Duplication | `dup-edge-01` (router), `dup-fw-01` (firewall), `dup-core-01` (switch) | `10.16.0.1`, `10.16.0.2`, `10.16.0.3` | Lab 14: the same all day |
 
 In the lab network, forty users at HQ (`10.1.20.0/24`) and fifteen at a branch (`10.2.20.0/24`) use a web shop, a CRM app, software updates and DNS on the internet, and an app and a database in the HQ server room (`10.1.60.0/24`). Every device a conversation crosses exports it, so the same traffic shows up on more than one device, as it does on a real network. It's the same practice network the course's lessons use.
 
-Each of the four other sites has everyday traffic all day, and its trouble for ten minutes in every thirty, on the clock: Slow internet at :00 and :30, DNS alert at :10 and :40, Branch outage at :15 and :45, Website down at :20 and :50. Whenever the class comes back to the portal, the last hour shows a quiet stretch and the trouble side by side. Opening a site's lab starts its trouble again straight away. `lab.py status` shows each site's clock, never what the trouble is.
+Each of the five sites named for a symptom has everyday traffic all day, and its trouble for ten minutes in every thirty, on the clock: Slow internet at :00 and :30, DNS alert at :10 and :40, Branch outage at :15 and :45, Website down at :20 and :50, Grid offline at :25 and :55. Duplication has no clock: its traffic is the same all day. Whenever the class comes back to the portal, the last hour shows a quiet stretch and the trouble side by side. Opening a site's lab starts its trouble again straight away. `lab.py status` shows each site's clock, never what the trouble is.
 
 Every address is made up: private ranges inside, documentation ranges outside.
 
@@ -135,26 +137,29 @@ Every address is made up: private ranges inside, documentation ranges outside.
 | 11 | The server with no health |
 | 12 | The branch keeps cutting out (the Branch outage site) |
 | 13 | The grid member keeps dropping (the Grid offline site): a Palo Alto firewall's own fields |
+| 14 | Two numbers, one office (the Duplication site) |
 
 Labs 3 to 5 (a wrong sending address, a host firewall, sampling nobody mentioned) came out on Dec 11, 2026: one missing-flow lab is enough for the course. The overnight lab (9) came out the same day, so nothing has to run overnight. The other labs keep their numbers.
 
 Grid offline (lab 13, Brian, Dec 11, 2026: his grid lab from `presentation-hub`, `labs/grid-lab`) is the sixth site: one Palo Alto firewall, dc-fw-01 (10.15.0.1), that sends PAN-OS NetFlow (`klab/panos.py`, the template and record layout of a real PAN-OS export, enterprise fields App-ID, User-ID and firewallEvent) whatever `--flow` says, and onboards as a Palo Alto device. Its story (`klab/grid.py`): the Sydney grid member's tunnel to the Grid Master moves from the APAC MPLS interface to a new APAC SD-WAN interface at :25 and :55, the firewall denies UDP 1194 and 2114 there for nine minutes while the office's HTTPS on the same interface is allowed, then the path moves back, the member exchanges keys and catches up. Students find it with Firewall Event, Destination Port and Input Interface; addresses keep the grid lab's 10.70, 10.80 and 10.20.
 
+Duplication (lab 14, Brian, Dec 14, 2026) is the seventh site (`klab/dup.py`): one office behind three devices in a row, dup-edge-01 (router, 10.16.0.1), dup-fw-01 (firewall, 10.16.0.2) and dup-core-01 (switch, 10.16.0.3), each exporting every conversation it carries. Its ticket says the two ISPs bill for about 400 Mbps in, while Kentik shows well over a gigabit for the site. Every interface on every device has an IP address and a description, served over SNMP (the ifTable and the ipAddrTable). The internet links, here and on the other sites' edge routers, are described `Transit: ISP-A, 1 Gbps` and the like, so the enrichment break's second part (`classify`) has students write an interface classification rule in their portal that marks them Transit and names the provider from the description. Lab 14 then uses it: by device the total splits three ways, by Source Provider it comes down to what the ISPs bill.
+
 Case 2 (lab 7) became Brian's blast radius lab on Dec 11, 2026 (`presentation-hub`, `labs/blast-radius-lab`): a finance laptop, 10.42.7.23, is blocked looking up a known bad name at :10 and :40. The ten minutes before each block it calls 143.255.14.147 once a minute; the ten after, it scans the HR and eng VLANs, reads from the file server, uploads to S3 and tries payments-db; the next ten it's quarantined. It runs on the DNS alert site's one router, `dns-edge-01`, with the original's hosts and addresses, so `lab.py up` starts it with everything else. The C2 (143.255.14.147) and S3 (52.217.94.208) addresses are real on purpose, so Kentik's threat intelligence and public cloud dimensions name them; the lab never connects to them. Like case 1, it's done all in the portal: no command.
 
 The tickets don't say what's wrong. That's the lab.
 
-Lab 1 is a tour: nothing is wrong. Labs 2 to 5 are about getting flow into Kentik: something in the lab network's setup is wrong and you fix it on the host or in the portal; the four other sites keep sending meanwhile. Labs 6, 7, 8, 12 and 13 are cases on their own sites: the setup is fine and the answer is in the traffic, so you solve them in your portal and close them in the course. Lab 12 needs flow, NMS, syslog and traps together. Lab 10 is a case on the lab network. Lab 13 is solved in the portal with the firewall's own dimensions, Firewall Event first. Lab 11 turns on SNMP on the host itself, so the host can be added to Kentik NMS; it needs the `snmpd` package (`sudo apt-get install -y snmpd`).
+Lab 1 is a tour: nothing is wrong. Labs 2 to 5 are about getting flow into Kentik: something in the lab network's setup is wrong and you fix it on the host or in the portal; the four other sites keep sending meanwhile. Labs 6, 7, 8, 12, 13 and 14 are cases on their own sites: the setup is fine and the answer is in the traffic, so you solve them in your portal and close them in the course. Lab 12 needs flow, NMS, syslog and traps together. Lab 10 is a case on the lab network. Lab 13 is solved in the portal with the firewall's own dimensions, Firewall Event first. Lab 14 needs the interface classification rules from the enrichment break. Lab 11 turns on SNMP on the host itself, so the host can be added to Kentik NMS; it needs the `snmpd` package (`sudo apt-get install -y snmpd`).
 
 ## How it works
 
-Kentik tells devices apart by the address their flow comes from. `lab.py up` adds each device's address to the host's loopback interface, and a background sender exports NetFlow v9 (or sFlow, below) from each address to the agent on `127.0.0.1`. Run as root, every device also answers SNMP v1 and v2c on its own address (UDP 161, community `public`: the system group, the interface tables with counters from the traffic it really carried, and a CPU and memory), and sends syslog (UDP 514) to the agent from its address; the Branch outage router also sends SNMP traps (UDP 162) when its link goes down and comes back. If the host's own snmpd answers on every address, no device could answer on UDP 161, so `up` makes snmpd answer on 127.0.0.1 only (lab 11 still works) and `down` puts it back ([below](#when-the-devices-dont-answer-snmp)). If something else holds port 161, that device skips SNMP and the sender's log says what holds it. Nothing leaves the host except what the agent sends to Kentik. `lab.py down` removes the addresses, the sender, and anything a lab added. After an update (`git pull`), `up` restarts a sender that is still running the old copy, which might not even have all seven devices.
+Kentik tells devices apart by the address their flow comes from. `lab.py up` adds each device's address to the host's loopback interface, and a background sender exports NetFlow v9 (or sFlow, below) from each address to the agent on `127.0.0.1`. Run as root, every device also answers SNMP v1 and v2c on its own address (UDP 161, community `public`: the system group, the interface tables with counters from the traffic it really carried, and a CPU and memory), and sends syslog (UDP 514) to the agent from its address; the Branch outage router also sends SNMP traps (UDP 162) when its link goes down and comes back. If the host's own snmpd answers on every address, no device could answer on UDP 161, so `up` makes snmpd answer on 127.0.0.1 only (lab 11 still works) and `down` puts it back ([below](#when-the-devices-dont-answer-snmp)). If something else holds port 161, that device skips SNMP and the sender's log says what holds it. Nothing leaves the host except what the agent sends to Kentik. `lab.py down` removes the addresses, the sender, and anything a lab added. After an update (`git pull`), `up` restarts a sender that is still running the old copy, which might not have every device.
 
-`lab.py up` then adds six sites and the eight devices to your portal through the Kentik API (the Site and Device APIs), each device in its site and on your portal's Free Flowpak Plan, sending from its address, with NMS polling through your agent if you gave its ID and an SNMP credential's name. It only adds: nothing in your portal is changed or removed (`python3 lab.py portal reset` takes the labs' own devices and sites out again). Flow devices always go on the Free Flowpak Plan, because other plans can refuse them: a DNS Analytics plan takes only DNS Server devices. If your portal has no Free Flowpak Plan, `up` adds nothing to it and lists the plans it has; set `KENTIK_PLAN_ID` to pick one by hand.
+`lab.py up` then adds the seven sites and eleven devices to your portal (skipping any you added by hand) through the Kentik API (the Site and Device APIs), each device in its site and on your portal's Free Flowpak Plan, sending from its address, with NMS polling through your agent if you gave its ID and an SNMP credential's name. It only adds: nothing in your portal is changed or removed (`python3 lab.py portal reset` takes the labs' own devices and sites out again). Flow devices always go on the Free Flowpak Plan, because other plans can refuse them: a DNS Analytics plan takes only DNS Server devices. If your portal has no Free Flowpak Plan, `up` adds nothing to it and lists the plans it has; set `KENTIK_PLAN_ID` to pick one by hand.
 
 ## NetFlow or sFlow
 
-Every device sends NetFlow v9 unless you ask for sFlow. `sudo python3 lab.py up --flow sflow` makes the seven routers and switches send sFlow version 5 instead (the grid lab's firewall always sends PAN-OS NetFlow, as a real one does), and `--flow netflow` switches back. On a running network the switch takes effect within a second. The choice stays until you change it, through `down` and `up` too, so the devices keep matching the sample rate your portal has for them. Both go to the agent's flow port, UDP 9995: the Universal Agent's Flow Proxy takes NetFlow, sFlow and IPFIX there (kb.kentik.com, Universal Agents, found by web search on Dec 5, 2026).
+Every device sends NetFlow v9 unless you ask for sFlow. `sudo python3 lab.py up --flow sflow` makes the ten routers, switches and firewalls send sFlow version 5 instead (the grid lab's firewall always sends PAN-OS NetFlow, as a real one does), and `--flow netflow` switches back. On a running network the switch takes effect within a second. The choice stays until you change it, through `down` and `up` too, so the devices keep matching the sample rate your portal has for them. Both go to the agent's flow port, UDP 9995: the Universal Agent's Flow Proxy takes NetFlow, sFlow and IPFIX there (kb.kentik.com, Universal Agents, found by web search on Dec 5, 2026).
 
 The two work the way real devices do:
 
@@ -168,6 +173,7 @@ The two work the way real devices do:
   | DNS alert | dns-edge-01 | 50 |
   | Website down | web-edge-01 | 500 |
   | Branch outage | branch-edge-01 | 100 |
+  | Duplication | dup-edge-01, dup-fw-01, dup-core-01 | 100 |
 
   At these rates each device sends a few tens of samples a second, about as many as its NetFlow records. Onboarding sets each device's sample rate in the portal to the same number.
 
@@ -181,7 +187,7 @@ With sFlow:
 
 1. Install the agent from that portal, then save its details: `python3 lab.py portal set`.
 2. Start the network: `sudo python3 lab.py up --flow sflow` on one host, `sudo python3 lab.py up --flow netflow` on the other. Note the time each one finishes adding the devices.
-3. Every minute or two, note the time and run `python3 lab.py agent`. Its status page lists the addresses the agent hears from that match no device in Kentik; note when the eight addresses stop showing there.
+3. Every minute or two, note the time and run `python3 lab.py agent`. Its status page lists the addresses the agent hears from that match no device in Kentik; note when the lab's addresses stop showing there.
 4. In each portal, note when each device first shows traffic (Data Explorer, the last 15 minutes, by device).
 
 ## When the devices don't answer SNMP

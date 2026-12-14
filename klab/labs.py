@@ -86,10 +86,10 @@ LABS = {
         "ticket": ["Our network is in your Kentik portal now. Before we look at any problem, show me around: are all",
                    "our devices in and sending, and what does our traffic look like by site, by application and by device?"],
         "fault": _healthy,
-        "answers": {"devices": "Whatever your script added. Our three are in the site called Lab network; the other "
-                               "five sites have one device each."},
+        "answers": {"devices": "Whatever your script added. Our three are in the site called Lab network. Five of "
+                               "the other sites have one device each, and Duplication has three."},
         "check": _check_1,
-        "hints": ["Start with the list of devices in your portal: are all eight there, and which are sending? "
+        "hints": ["Start with the list of devices in your portal: are all eleven there, and which are sending? "
                   "lab.py status lists them too.",
                   "In Data Explorer, show the last hour grouped by site, then by application, then by device.",
                   "The site isn't in the flow record; Kentik adds it from the device. Filter on one site, and "
@@ -201,6 +201,23 @@ LABS.update({
                    "Group the branch's traffic by interface. Then look at its router in NMS, and at its syslog and "
                    "traps, at the same times.",
                    "Find which link stops, where the traffic goes meanwhile, and how big that other link is."]},
+    # Brian, Dec 14, 2026: the Duplication site (dup.py), after the course's duplication lesson. Nothing to start: the
+    # traffic is the same all day, and the student counts it once with their interface classification rules.
+    14: {"title": "Two numbers, one office",
+         "ticket": ["Our two ISPs bill us for about 400 Mbps coming in from the internet at one office, the site "
+                    "Duplication in Kentik.",
+                    "Kentik shows well over a gigabit for that site. Is Kentik wrong, or are the ISPs?"],
+         "fault": _healthy,
+         "answers": {"devices": "Three at that office, all sending NetFlow: dup-core-01, the switch the users plug "
+                                "into, dup-fw-01, our firewall, and dup-edge-01, the router with both internet links.",
+                     "firewall": "dup-fw-01 sits between the switch and the router. Everything to the internet "
+                                 "crosses it.",
+                     "changes": "Nothing. It has looked like this since we turned flow on."},
+         "check": _check_case,
+         "hints": ["Start from the total, then split it by device. Does the same traffic show up more than once?",
+                   "Count where the traffic comes in from the internet: the provider of the interface it arrived on.",
+                   "Source Provider shows ISP-A and ISP-B, and their sum is what the ISPs bill. Source Network "
+                   "Boundary External gives the same, once the rule's boundary reaches your flow."]},
     # Brian, Dec 11, 2026: his grid lab, after the lesson on what vendors put in flow records (vendor-fields).
     13: {"title": "The grid member keeps dropping",
          "ticket": ["Our Sydney Infoblox grid member keeps going offline in Grid Manager for about ten minutes at a "

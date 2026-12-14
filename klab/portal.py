@@ -305,9 +305,10 @@ def plan() -> Dict:
 
 def _how(kind: str) -> str:
     return {
-        "devices": "From your host's terminal, python3 lab.py portal reset takes out the eight lab devices "
-                   "(edge-rtr-01, core-sw-01, branch-rtr-01 and the five sites' devices) and the six sites: Lab "
-                   "network, Slow internet, DNS alert, Website down, Branch outage and Grid offline. Their old traffic may stay.",
+        "devices": "From your host's terminal, python3 lab.py portal reset takes out the eleven lab devices "
+                   "(edge-rtr-01, core-sw-01, branch-rtr-01 and the other sites' eight) and the seven sites: Lab "
+                   "network, Slow internet, DNS alert, Website down, Branch outage, Grid offline and Duplication. Their "
+                   "old traffic may stay.",
         "manual": "python3 lab.py portal reset takes these out with the rest, found by name.",
         "alert-policy": "In your portal's alerting, delete the policy you built for web-01.",
         "nms-device": "In your portal's NMS, remove the device at 127.0.0.1.",
@@ -317,6 +318,7 @@ def _how(kind: str) -> str:
         "runbook": "Delete the runbook you saved from AI Advisor.",
         "custom-dimension": "In Settings, Custom Dimensions, delete Network Assets.",
         "custom-apps": "In Settings, Custom Applications, delete CRM and Orders App.",
+        "interface-rules": "In Settings, Interface Classification, remove the two rules you added.",
     }.get(kind, "")
 
 

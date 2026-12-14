@@ -194,6 +194,7 @@ SYS_UPTIME = SYSTEM + (3, 0)
 IF_NUMBER = (1, 3, 6, 1, 2, 1, 2, 1, 0)
 IF_ENTRY = (1, 3, 6, 1, 2, 1, 2, 2, 1)
 IFX_ENTRY = (1, 3, 6, 1, 2, 1, 31, 1, 1, 1)
+IP_ADDR_ENTRY = (1, 3, 6, 1, 2, 1, 4, 20, 1)                # IP-MIB ipAddrTable: each interface's address
 CISCO_CPU = (1, 3, 6, 1, 4, 1, 9, 9, 109, 1, 1, 1, 1)       # CISCO-PROCESS-MIB cpmCPUTotalEntry
 CISCO_MEM = (1, 3, 6, 1, 4, 1, 9, 9, 48, 1, 1, 1)           # CISCO-MEMORY-POOL-MIB ciscoMemoryPoolEntry
 SNMP_TRAP_OID = (1, 3, 6, 1, 6, 3, 1, 1, 4, 1, 0)
@@ -203,7 +204,8 @@ LINK_DOWN, LINK_UP = (1, 3, 6, 1, 6, 3, 1, 1, 5, 3), (1, 3, 6, 1, 6, 3, 1, 1, 5,
 # Kentik NMS chooses). Everything a device says about itself admits it is made up.
 SYS_OBJECT_ID = (1, 3, 6, 1, 4, 1, 9, 1, 1861)
 SYS_DESCR = {"router": "Cisco IOS XE Software, router (simulated by the Kentik training labs)",
-             "switch": "Cisco NX-OS Software, switch (simulated by the Kentik training labs)"}
+             "switch": "Cisco NX-OS Software, switch (simulated by the Kentik training labs)",
+             "firewall": "Cisco Adaptive Security Appliance Software, firewall (simulated by the Kentik training labs)"}
 MEMORY = 2147483648          # 2 GiB of processor memory
 
 
@@ -275,7 +277,7 @@ class Mib(object):
 def build_mib(name: str, dev: Dict, boot: float, counters: Optional[Dict] = None, link: Optional[Dict] = None,
               load: Optional[Dict] = None) -> Mib:
     """Everything one device answers. dev is sites.devices()[name]: ip, kind, site, ifs {ifIndex: (name, speed,
-    description)}. The engine fills the three dicts as it runs, and the answers read them when asked:
+    description)}, addrs {ifIndex: (address, mask)}. The engine fills the three dicts as it runs, and the answers read them when asked:
     counters {(device, ifIndex): [in octets, in packets, out octets, out packets]}, link {(device, ifIndex):
     (1 up or 2 down, when it last changed)} and load {device: bits per second}."""
     counters = counters if counters is not None else {}
@@ -293,7 +295,7 @@ def build_mib(name: str, dev: Dict, boot: float, counters: Optional[Dict] = None
     m.set(SYSTEM + (4, 0), OCTET_STRING, "netops@example.com")
     m.set(SYSTEM + (5, 0), OCTET_STRING, name)
     m.set(SYSTEM + (6, 0), OCTET_STRING, dev.get("site", ""))
-    m.set(SYSTEM + (7, 0), INTEGER, 6 if dev["kind"] == "router" else 2)
+    m.set(SYSTEM + (7, 0), INTEGER, 6 if dev["kind"] in ("router", "firewall") else 2)
 
     # IF-MIB ifTable and ifXTable
     ifs = dev["ifs"]
@@ -338,6 +340,15 @@ def build_mib(name: str, dev: Dict, boot: float, counters: Optional[Dict] = None
         m.set(x + (17, idx), INTEGER, 1)                       # connector present: true
         m.set(x + (18, idx), OCTET_STRING, alias)              # ifAlias: the description
         m.set(x + (19, idx), TIMETICKS, 0)
+
+    # ipAddrTable, indexed by the address: Kentik shows it as the interface's IP, and can leave interfaces with
+    # none out of interface classification.
+    for idx, (ip, mask) in (dev.get("addrs") or {}).items():
+        key = tuple(int(o) for o in ip.split("."))
+        m.set(IP_ADDR_ENTRY + (1,) + key, IP_ADDRESS, socket.inet_aton(ip))
+        m.set(IP_ADDR_ENTRY + (2,) + key, INTEGER, idx)
+        m.set(IP_ADDR_ENTRY + (3,) + key, IP_ADDRESS, socket.inet_aton(mask))
+        m.set(IP_ADDR_ENTRY + (4,) + key, INTEGER, 1)
 
     # A Cisco-style CPU that follows the traffic, and memory that barely moves.
     base = 4 + _seed(name, "cpu") % 7

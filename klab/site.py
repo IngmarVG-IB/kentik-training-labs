@@ -12,7 +12,7 @@ AGENT_PORT = 9995          # the Universal Agent's flow port (Brian, Nov 11, 202
 DEVICES = {
     "edge-rtr-01":   {"ip": "10.1.0.1", "other_ip": "10.1.1.1", "kind": "router",
                       "source": "Loopback0", "other_source": "GigabitEthernet0/0/4",
-                      "ifs": {2: "Gi0/0/1 to ISP", 3: "Gi0/0/2 to branch", 5: "Gi0/0/4 to core-sw-01"}},
+                      "ifs": {2: "Gi0/0/1 Transit: ISP-A", 3: "Gi0/0/2 to branch", 5: "Gi0/0/4 to core-sw-01"}},
     "core-sw-01":    {"ip": "10.1.0.2", "other_ip": "10.1.1.2", "kind": "switch",
                       "source": "Loopback0", "other_source": "Ethernet1/49",
                       "ifs": {12: "Eth1/12 users", 20: "Eth1/20 servers", 49: "Eth1/49 uplink"}},

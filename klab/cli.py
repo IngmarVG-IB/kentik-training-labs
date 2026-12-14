@@ -9,7 +9,7 @@ import sys
 import time
 from typing import Dict, List, Optional
 
-from . import labs, netflow, sflow, site, sites, snmp, state, system, traffic
+from . import dup, labs, netflow, sflow, site, sites, snmp, state, system, traffic
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FLOWS = {"netflow": "NetFlow v9", "sflow": "sFlow"}
@@ -91,6 +91,9 @@ def _ticket(n: int) -> None:
     if where:
         print("\n  In your portal this is the site %s (%s, %s).\n  What happens there started again just now, "
               "and comes back every half hour." % (where["name"], where["device"], where["ip"]))
+    elif n == dup.LAB:
+        print("\n  In your portal this is the site %s (%s). Its traffic is the same all day."
+              % (dup.NAME, ", ".join(dup.DEVICES)))
     print("\n  Ask the customer:   python3 lab.py ask")
     print("  Stuck?              python3 lab.py hint")
     print("  Think it's fixed?   sudo python3 lab.py check\n")
@@ -392,6 +395,7 @@ def _sites_lines(st: Dict, now: float) -> List[str]:
         out.append("  %-14s %-14s %-10s %s" % (s["name"], s["device"], s["ip"],
                                              "trouble now, %s left" % _age(left) if on else
                                              "quiet, trouble again in %s" % _age(left)))
+    out.append("  %-14s %-14s %-10s %s" % (dup.NAME, "", "", ", ".join(dup.DEVICES) + ": the same all day"))
     return out
 
 
@@ -438,6 +442,7 @@ def cmd_status(args) -> int:
         print("  listening on %d  %s" % (st["port"], "yes" if system.listening(int(st["port"])) else "no"))
         for s in sites.SITES:
             print("  %-14s %s" % (s["name"], s["answer"]))
+        print("  %-14s %s" % (dup.NAME, dup.ANSWER))
         snmp_st = stats.get("snmp") or {}
         if snmp_st:
             print("  made-up SNMP      %d of %d devices answer, community %s%s"

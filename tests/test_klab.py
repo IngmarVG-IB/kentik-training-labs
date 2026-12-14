@@ -165,7 +165,7 @@ class EngineTest(unittest.TestCase):
             eng.tick(1.0, t0 + i, self.st)
         ids = set()
         got = self.drain(ids)
-        self.assertEqual(len(ids), len(sites.SITES))
+        self.assertEqual(len(ids), len(sites.devices()) - len(site.DEVICES))   # every site device, Duplication's three too
         self.assertFalse([r for r in got if r["src"].startswith(("10.1.", "10.2."))])
 
     def test_a_port_change_takes_effect_on_the_next_tick(self):
@@ -242,7 +242,7 @@ class EngineTest(unittest.TestCase):
 class LabsTest(unittest.TestCase):
     def test_each_fault_changes_exactly_what_it_should(self):
         want = {1: set(), 2: {"ports"}, 6: {"sites"}, 7: {"sites"},
-                8: {"sites"}, 10: {"scenario"}, 11: {"snmp"}, 12: {"sites"}, 13: {"sites"}}
+                8: {"sites"}, 10: {"scenario"}, 11: {"snmp"}, 12: {"sites"}, 13: {"sites"}, 14: set()}
         self.assertEqual(set(labs.LABS), set(want))
         for n, lab in labs.LABS.items():
             st, base = state.baseline(), state.baseline()

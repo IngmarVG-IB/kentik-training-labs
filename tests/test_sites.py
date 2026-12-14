@@ -10,7 +10,7 @@ import unittest
 
 os.environ.setdefault("KLAB_HOME", tempfile.mkdtemp(prefix="klab-test-"))
 
-from klab import blast, events, site, sites, snmpsim, system   # noqa: E402
+from klab import blast, dup, events, site, sites, snmpsim, system   # noqa: E402
 
 T0 = 1_800_000_000.0        # on the half hour, so each site's clock is easy to read
 DOCS = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")]
@@ -59,12 +59,13 @@ class SitesTest(unittest.TestCase):
             self.assertNotIn(ipaddress.ip_address(ip), lab_net, ip)
         self.assertFalse(set(site.alias_ips()) & set(sites.alias_ips()))
 
-    def test_eight_devices_in_six_sites(self):
+    def test_eleven_devices_in_seven_sites(self):
         devs = sites.devices()
         self.assertEqual(list(devs), ["edge-rtr-01", "core-sw-01", "branch-rtr-01", "slow-edge-01", "dns-edge-01",
-                                      "web-edge-01", "branch-edge-01", "dc-fw-01"])
+                                      "web-edge-01", "branch-edge-01", "dc-fw-01",
+                                      "dup-edge-01", "dup-fw-01", "dup-core-01"])
         self.assertEqual({d["site"] for d in devs.values()}, set(sites.site_names()))
-        self.assertEqual(len(sites.site_names()), 6)
+        self.assertEqual(len(sites.site_names()), 7)
         for name, d in devs.items():
             self.assertTrue(d["ifs"], name)
             for idx, (ifname, speed, alias) in d["ifs"].items():
@@ -170,6 +171,82 @@ class SitesTest(unittest.TestCase):
                 self.assertEqual(sites.link_down(s, {s["id"]: T0}, T0 + 10), [])
 
 
+class DuplicationTest(unittest.TestCase):
+    """The Duplication site (dup.py, Brian, Dec 14, 2026): three devices export every conversation."""
+
+    def records(self, seconds=120, seed=5):
+        rng = random.Random(seed)
+        out = {d: [] for d in dup.DEVICES}
+        for i in range(seconds):
+            for name, recs in sites.generate(1.0, T0 + i, rng).items():
+                if name in out:
+                    out[name] += recs
+        return out
+
+    def test_three_devices_in_their_own_site_and_addresses(self):
+        devs = sites.devices()
+        self.assertEqual([n for n, d in devs.items() if d["site"] == dup.NAME], [dup.EDGE, dup.FW, dup.CORE])
+        for name, d in dup.DEVICES.items():
+            self.assertIn(ipaddress.ip_address(d["ip"]), ipaddress.ip_network("10.16.0.0/16"), name)
+        for u in dup.USERS:
+            self.assertIn(ipaddress.ip_address(u), ipaddress.ip_network("10.16.20.0/24"))
+        for label, ip, *_ in dup.SERVICES:
+            self.assertTrue(outside(ip), label)
+
+    def test_every_device_exports_the_same_conversations(self):
+        recs = self.records()
+        key = lambda r: (r["src"], r["dst"], r["sport"], r["dport"], r["proto"], r["bytes"])
+        edge = sorted(map(key, recs[dup.EDGE]))
+        self.assertTrue(edge)
+        self.assertEqual(sorted(map(key, recs[dup.FW])), edge)
+        self.assertEqual(sorted(map(key, recs[dup.CORE])), edge)
+
+    def test_counted_at_the_internet_links_it_is_a_third(self):
+        secs = 600
+        recs = self.records(secs, seed=9)
+        everything = sum(bps(r, secs) for r in recs.values())
+        coming_in = bps(recs[dup.EDGE], secs, in_if=dup.ISP_A) + bps(recs[dup.EDGE], secs, in_if=dup.ISP_B)
+        self.assertTrue(330e6 < coming_in < 470e6, coming_in)                 # the ticket's "about 400 Mbps"
+        all_in = sum(bps(recs[d], secs, in_if=i) for d, i in ((dup.EDGE, dup.ISP_A), (dup.EDGE, dup.ISP_B),
+                                                              (dup.FW, 2), (dup.CORE, 49)))
+        self.assertAlmostEqual(all_in / coming_in, 3.0, places=6)          # every copy of every download
+        self.assertTrue(everything > 3 * coming_in)
+        a = bps(recs[dup.EDGE], secs, in_if=dup.ISP_A)
+        b = bps(recs[dup.EDGE], secs, in_if=dup.ISP_B)
+        self.assertTrue(a > b > 0)                                         # both ISPs carry some
+        for r in recs[dup.EDGE]:                                           # each ISP its own prefix
+            far = r["src"] if r["in_if"] in (dup.ISP_A, dup.ISP_B) else r["dst"]
+            isp = r["in_if"] if r["in_if"] in (dup.ISP_A, dup.ISP_B) else r["out_if"]
+            self.assertEqual(isp, dup.ISP_A if far.startswith("203.0.113.") else dup.ISP_B, r)
+
+    def test_the_classification_rule_finds_every_internet_link_and_its_provider(self):
+        """The rule students write in the enrichment break: Interface Description matches ^Transit: ([^,]+),
+        Provider $1. (Kentik runs JavaScript regex; this one means the same in Python.)"""
+        import re
+        rule = re.compile(r"^Transit: ([^,]+)", re.I)
+        found = {}
+        for name, d in sites.devices().items():
+            for idx, (_, _, alias) in d["ifs"].items():
+                m = rule.search(alias)
+                if m:
+                    found[(name, idx)] = m.group(1)
+        self.assertEqual(found, {("edge-rtr-01", 2): "ISP-A", ("slow-edge-01", 1): "ISP-A",
+                                 ("dns-edge-01", 1): "ISP-A", ("web-edge-01", 1): "ISP-B",
+                                 (dup.EDGE, dup.ISP_A): "ISP-A", (dup.EDGE, dup.ISP_B): "ISP-B"})
+
+    def test_every_interface_has_its_own_address(self):
+        seen = []
+        for name, d in sites.devices().items():
+            self.assertEqual(sorted(d["addrs"]), sorted(d["ifs"]), name)
+            for idx, (ip, mask) in d["addrs"].items():
+                seen.append(ip)
+                transit = d["ifs"][idx][2].startswith("Transit:")
+                self.assertEqual(outside(ip), transit, (name, idx, ip))
+                self.assertTrue(ipaddress.ip_address(ip).is_private or transit, (name, idx, ip))
+        self.assertEqual(len(seen), len(set(seen)))
+        self.assertFalse(set(sites.transit_addresses()) & {s[1] for s in dup.SERVICES})
+
+
 class SnmpSimTest(unittest.TestCase):
     NAME = "branch-edge-01"
 
@@ -216,6 +293,13 @@ class SnmpSimTest(unittest.TestCase):
         self.assertEqual((hc_in1, out1), (1000, 2000))
         self.counters[(self.NAME, 1)][0] += 500                   # the engine counts on: the answer follows
         self.assertEqual(self.get(x + (6, 1))[0], 1500)
+
+    def test_each_interface_answers_with_its_address(self):
+        for idx, (ip, mask) in sites.devices()[self.NAME]["addrs"].items():
+            key = tuple(int(o) for o in ip.split("."))
+            e = snmpsim.IP_ADDR_ENTRY
+            got_ip, got_idx, got_mask = self.get(e + (1,) + key, e + (2,) + key, e + (3,) + key)
+            self.assertEqual((got_ip, got_idx, got_mask), (ip, idx, mask))
 
     def test_a_walk_and_a_bulk_read_follow_the_tables(self):
         es, _, vbs = self.ask(snmpsim.GET_NEXT, [snmpsim.IF_ENTRY + (2,)])
