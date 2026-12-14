@@ -60,8 +60,8 @@ window.KlabArt = (() => {
 
     start: () => win(14, 24, 116, 82)
       + text(24, 54, '$ lab.py up', { a: 'start', mono: true, size: 11, c: 'var(--text-2)' })
-      + text(24, 72, '+4 devices', { a: 'start', mono: true, size: 11, c: 'var(--text-3)' })
-      + text(24, 88, '6 sites', { a: 'start', mono: true, size: 11, c: 'var(--text-3)' })
+      + text(24, 72, '+8 devices', { a: 'start', mono: true, size: 11, c: 'var(--text-3)' })
+      + text(24, 88, '7 sites', { a: 'start', mono: true, size: 11, c: 'var(--text-3)' })
       + path('M136 64 h26', { s: 'var(--c-purple)', sw: 1.6, dash: '4 4' }) + sq(149, 64)
       + win(168, 18, 118, 94) + path('M180 98 h94', { s: 'var(--border-strong)' })
       + bars(180, 50, 47, 46, [.2, .45, .6, .8])

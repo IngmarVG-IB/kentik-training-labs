@@ -999,29 +999,22 @@
     }, 4000);
   }
 
-  // ------------------------------------------------------------------ theme, colors, instructor view
+  // ------------------------------------------------------------------ theme, instructor view
   function initTools() {
     const root = document.documentElement;
     const theme = store.get('klab.theme', null);
     if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
-    if (store.get('klab.brand', null) === 'infoblox') root.dataset.brand = 'infoblox';
-    const tBtn = $('#btnTheme'), bBtn = $('#btnBrand');
+    const tBtn = $('#btnTheme');
     const dark = () => (root.dataset.theme ? root.dataset.theme === 'dark'
       : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     const label = () => {
       tBtn.textContent = dark() ? 'Light' : 'Dark';
       tBtn.setAttribute('aria-pressed', String(dark()));
-      bBtn.textContent = root.dataset.brand === 'infoblox' ? 'Kentik colors' : 'Infoblox colors';
     };
     tBtn.addEventListener('click', () => {
       const next = dark() ? 'light' : 'dark';
       root.dataset.theme = next;
       store.set('klab.theme', next);
-      label();
-    });
-    bBtn.addEventListener('click', () => {
-      if (root.dataset.brand === 'infoblox') { delete root.dataset.brand; store.del('klab.brand'); }
-      else { root.dataset.brand = 'infoblox'; store.set('klab.brand', 'infoblox'); }
       label();
     });
     label();
