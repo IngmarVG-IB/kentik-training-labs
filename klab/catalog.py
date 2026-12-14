@@ -36,7 +36,6 @@ TRACKS = [   # type: List[Dict]
 # portal: like a tour, the page shows no commands, questions or hints).
 # The course's test site for the synthetics lab (Brian's VM running briandav22/site_for_synth, Dec 14, 2026).
 # A real public address, by Brian's choice: a test needs a target that answers on the internet.
-SYNTH_IP = "146.190.126.97"
 SYNTH_URL = "https://146-190-126-97.sslip.io/"
 
 LABS = [     # type: List[Dict]
@@ -637,34 +636,30 @@ LABS = [     # type: List[Dict]
     {"id": "synthetics", "track": "platform", "engine": None, "label": "Synthetics",
      "title": "Test a courier's website", "art": "synthetics",
      "time": 30, "level": "Easy", "course": "synth-lab",
-     "line": "Three tests of one website, from your agent and Kentik's: how does it feel?",
-     "goal": "Test a real website from inside and outside, and read what each test measures.",
+     "line": "One test of one website, from your agent and Kentik's: how does it feel?",
+     "goal": "Test a real website from inside and outside, and read what the test measures.",
      "find": ["What do latency, loss and jitter look like on a healthy path?",
-              "How long does the page take, and which file takes longest?",
-              "Does anything change while you watch? When, and which tests see it?"],
+              "How long does the page take to answer, and what status does it return?",
+              "Does anything change while you watch? When, and which results show it?"],
      "steps": [
          "In your portal, open your Universal Agent and turn on its capability for running synthetic tests.",
-         {"portal": True, "cmd": SYNTH_IP, "text": "Create a network test (ping and traceroute) to this address, the "
-          "course's test site, from your private agent and one of Kentik's global agents."},
-         {"portal": True, "cmd": SYNTH_URL, "text": "Create a page load test of its web page, from the same two agents."},
-         {"portal": True, "cmd": SYNTH_URL + "health", "text": "Create an HTTP test of its health page, the same way."},
-         "Read latency, loss and jitter, follow the path hop by hop, and see how long the page takes, file by file.",
-         "Leave all three running and look again before the debrief. Did anything change, and when? What would you alert on?",
+         {"portal": True, "cmd": SYNTH_URL, "text": "Create an HTTP test of the course's test site, from your private "
+          "agent and one of Kentik's global agents. Turn on ping and traceroute in the test."},
+         "Read the status code and how long the page took, then latency, loss and jitter, and follow the path hop by hop.",
+         "Leave it running and look again before the debrief. Did anything change, and when? What would you alert on?",
      ],
-     "look": "Three tests with results from two agents: a path with hops, a page load time file by file, and a health "
-             "check.",
-     "stuck": "No results yet? Check the agent shows the test capability as running, and give each test two full "
+     "look": "One test with results from two agents: a status code and a response time, with latency, loss, jitter "
+             "and a path with hops.",
+     "stuck": "No results yet? Check the agent shows the test capability as running, and give the test two full "
               "intervals. If the page won't load in a browser, tell the instructor.",
      "key": "Flow says what happened. A test says what it felt like, from where your users are.",
      "needs": ["agent"], "adds": ["tests"],
      "answer": "The test site (Brian's VM, site_for_synth) is slow for ten minutes from :05 and :35 past every hour "
-               "(UTC): ping replies get about 250 ms more delay with 5% loss, the page waits 1.5 s and its tracking "
-               "map 8 s, and /health never slows, so the server is fine and the slowness is the network and that one "
-               "file. Start the lab at about :55 or :25 so a slow spell lands while it runs, or run `sudo synthctl "
+               "(UTC): ping replies get about 250 ms more delay with 5% loss, and the page answers about 1.5 s "
+               "later; the test's response time and its ping results both show it. Start the lab at about :55 or :25 so a slow spell lands while it runs, or run `sudo synthctl "
                "slow on` on the VM (`synthctl status` shows the clock; `sudo synthctl slow auto` goes back). If the "
-               "VM's address changes, change SYNTH_IP and SYNTH_URL in catalog.py. Kentik SE team: confirm the "
-               "portal steps and labels, the test type names, and that a private agent on the Universal Agent can "
-               "run a page load test, in the students' portals."},
+               "VM's address changes, change SYNTH_URL in catalog.py. Kentik SE team: confirm the "
+               "portal steps and labels, and the HTTP test's ping and traceroute option, in the students' portals."},
 ]
 
 # What each kind of thing a lab adds is called on the site, and whether a reset can take it out.
@@ -674,7 +669,7 @@ ADDS = {
     "devices": "the labs' other eight devices and their seven sites",
     "alert-policy": "the alert policy you built",
     "nms-device": "this host as a device in NMS",
-    "tests": "the three tests of the course's test site",
+    "tests": "the HTTP test of the course's test site",
     "network-context": "the custom network context you added",
     "runbook": "the runbook you saved from AI Advisor",
     "custom-dimension": "the custom dimension Network Assets",
