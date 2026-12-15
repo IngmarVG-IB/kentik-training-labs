@@ -749,6 +749,9 @@ LABS = [     # type: List[Dict]
               "Does anything change while you watch? When, and which results show it?"],
      "steps": [
          "In your portal, open your Universal Agent and turn on its capability for running synthetic tests.",
+         {"cmd": "sudo python3 fix-synthetics.py", "text": "On an Ubuntu 14.04 host, wait a minute, then run this "
+          "from the labs folder: the agent's tests need newer libraries than 14.04 has. Then authorize your host as a "
+          "private agent for tests in your portal if it asks."},
          {"portal": True, "cmd": SYNTH_URL, "text": "Create an HTTP test of the course's test site, from your private "
           "agent and one of Kentik's global agents. Leave **Enable Ping and Traceroute Testing** on."},
          {"portal": True, "cmd": SYNTH_DNS, "text": "Create a DNS test from the same two agents: this address in **DNS "
@@ -761,7 +764,8 @@ LABS = [     # type: List[Dict]
      ],
      "look": "Two tests with results from two agents: the page's status, time and path, and the DNS answer and its time.",
      "stuck": "No results yet? Check the agent shows the test capability as running, and give each test two full "
-              "intervals. If the page won't load in a browser, tell the instructor.",
+              "intervals. Agent degraded on an Ubuntu 14.04 host? Run sudo python3 fix-synthetics.py. If the page "
+              "won't load in a browser, tell the instructor.",
      "key": "Flow says what happened. A test says what it felt like, from where your users are.",
      "needs": ["agent"], "adds": ["tests"],
      "answer": "The test site (Brian's VM, site_for_synth) is slow for ten minutes from :05 and :35 past every hour "
