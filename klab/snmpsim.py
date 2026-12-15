@@ -200,9 +200,18 @@ CISCO_MEM = (1, 3, 6, 1, 4, 1, 9, 9, 48, 1, 1, 1)           # CISCO-MEMORY-POOL-
 SNMP_TRAP_OID = (1, 3, 6, 1, 6, 3, 1, 1, 4, 1, 0)
 LINK_DOWN, LINK_UP = (1, 3, 6, 1, 6, 3, 1, 1, 5, 3), (1, 3, 6, 1, 6, 3, 1, 1, 5, 4)
 
-# Cisco's enterprise number, so a poller picks a Cisco router profile (Kentik SE team: confirm which profile
-# Kentik NMS chooses). Everything a device says about itself admits it is made up.
+# Cisco's enterprise number, so a poller picks a Cisco profile. Everything a device says about itself admits it is
+# made up. Routers and firewalls say ASR 1001X, which Kentik's poller (ranger) names from the sysObjectID alone.
 SYS_OBJECT_ID = (1, 3, 6, 1, 4, 1, 9, 1, 1861)
+# Switches say "Cisco NX-OS", so ranger picks its Nexus profile. That profile reads the model, serial and version
+# from ENTITY-MIB's chassis row and nothing else: with no entPhysicalTable it reports no system at all, and the
+# portal shows the device's vendor and model as Unknown (seen on core-sw-01 and dup-core-01, Dec 15, 2026, ranger
+# v1.190.0, cisco-nexus-oc-system). So a switch says it is a Nexus 3064 and answers with a chassis row.
+SWITCH_OBJECT_ID = (1, 3, 6, 1, 4, 1, 9, 12, 3, 1, 3, 1060)   # cevChassisN3k3064, NEXUS 3064 in ranger's table
+SYS_OBJECT_IDS = {"switch": SWITCH_OBJECT_ID}
+ENT_PHYSICAL_ENTRY = (1, 3, 6, 1, 2, 1, 47, 1, 1, 1, 1)       # ENTITY-MIB entPhysicalEntry
+CHASSIS = {"switch": {"descr": "Nexus 3064 Chassis (simulated by the Kentik training labs)",
+                      "model": "N3K-C3064PQ-10GX", "version": "7.0(3)I7(9)"}}
 SYS_DESCR = {"router": "Cisco IOS XE Software, router (simulated by the Kentik training labs)",
              "switch": "Cisco NX-OS Software, switch (simulated by the Kentik training labs)",
              "firewall": "Cisco Adaptive Security Appliance Software, firewall (simulated by the Kentik training labs)"}
@@ -290,12 +299,32 @@ def build_mib(name: str, dev: Dict, boot: float, counters: Optional[Dict] = None
 
     # system
     m.set(SYSTEM + (1, 0), OCTET_STRING, SYS_DESCR.get(dev["kind"], SYS_DESCR["router"]))
-    m.set(SYSTEM + (2, 0), OID, SYS_OBJECT_ID)
+    m.set(SYSTEM + (2, 0), OID, SYS_OBJECT_IDS.get(dev["kind"], SYS_OBJECT_ID))
     m.set_fn(SYSTEM + (3, 0), lambda: (TIMETICKS, ticks(time.time())))
     m.set(SYSTEM + (4, 0), OCTET_STRING, "netops@example.com")
     m.set(SYSTEM + (5, 0), OCTET_STRING, name)
     m.set(SYSTEM + (6, 0), OCTET_STRING, dev.get("site", ""))
     m.set(SYSTEM + (7, 0), INTEGER, 6 if dev["kind"] in ("router", "firewall") else 2)
+
+    # ENTITY-MIB: one chassis row, for the kinds whose Kentik profile reads it
+    chassis = CHASSIS.get(dev["kind"])
+    if chassis:
+        e = ENT_PHYSICAL_ENTRY
+        m.set(e + (2, 1), OCTET_STRING, chassis["descr"])
+        m.set(e + (3, 1), OID, SYS_OBJECT_IDS[dev["kind"]])  # entPhysicalVendorType
+        m.set(e + (4, 1), INTEGER, 0)                          # contained in nothing
+        m.set(e + (5, 1), INTEGER, 3)                          # class: chassis
+        m.set(e + (6, 1), INTEGER, 0)                          # parent position: ranger keeps 0 or 1 only
+        m.set(e + (7, 1), OCTET_STRING, "Chassis")
+        m.set(e + (8, 1), OCTET_STRING, "1.0")                 # hardware revision
+        m.set(e + (9, 1), OCTET_STRING, "")                    # firmware revision
+        m.set(e + (10, 1), OCTET_STRING, chassis["version"])   # software revision
+        m.set(e + (11, 1), OCTET_STRING, "SIM%08X" % _seed(name, "serial"))
+        m.set(e + (12, 1), OCTET_STRING, "Cisco Systems, Inc.")
+        m.set(e + (13, 1), OCTET_STRING, chassis["model"])
+        m.set(e + (14, 1), OCTET_STRING, "")
+        m.set(e + (15, 1), OCTET_STRING, "")
+        m.set(e + (16, 1), INTEGER, 2)                         # field-replaceable: false
 
     # IF-MIB ifTable and ifXTable
     ifs = dev["ifs"]

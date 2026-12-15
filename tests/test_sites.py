@@ -318,6 +318,21 @@ class SnmpSimTest(unittest.TestCase):
         es, ei, _ = self.ask(snmpsim.GET, [(1, 3, 6, 1, 2, 1, 99, 0)], version=0)
         self.assertEqual((es, ei), (snmpsim.NO_SUCH_NAME, 1))
 
+    def test_a_switch_answers_with_a_chassis_row_and_a_router_does_not(self):
+        # Kentik's Nexus profile (picked by "Cisco NX-OS") reads the model only from ENTITY-MIB's chassis row.
+        devs = sites.devices()
+        sw = snmpsim.build_mib("core-sw-01", devs["core-sw-01"], time.time())
+        e = snmpsim.ENT_PHYSICAL_ENTRY
+        self.assertIn(b"Cisco NX-OS", sw.get(snmpsim.SYSTEM + (1, 0))[1].encode())
+        self.assertEqual(sw.get(snmpsim.SYSTEM + (2, 0))[1], snmpsim.SWITCH_OBJECT_ID)
+        self.assertEqual(sw.get(e + (5, 1))[1], 3)                  # chassis
+        self.assertIn(sw.get(e + (6, 1))[1], (0, 1))
+        self.assertEqual(sw.get(e + (13, 1))[1], "N3K-C3064PQ-10GX")
+        self.assertEqual(len(sw.walk(e + (13,))), 1)
+        rtr = snmpsim.build_mib(self.NAME, devs[self.NAME], time.time())
+        self.assertEqual(rtr.get(snmpsim.SYSTEM + (2, 0))[1], snmpsim.SYS_OBJECT_ID)
+        self.assertFalse(rtr.has_prefix(e))
+
     def test_a_device_it_cannot_bind_is_listed_and_skipped(self):
         devs = sites.devices()
         srv = snmpsim.Server({"slow-edge-01": dict(devs["slow-edge-01"], ip="192.0.2.1")}, {}, port=0)
