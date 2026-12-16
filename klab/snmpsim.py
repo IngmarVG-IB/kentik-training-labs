@@ -222,6 +222,9 @@ SWITCH_OBJECT_ID = (1, 3, 6, 1, 4, 1, 9, 12, 3, 1, 3, 1060)   # cevChassisN3k306
 SYS_OBJECT_IDS = {"switch": SWITCH_OBJECT_ID}
 ENT_PHYSICAL_ENTRY = (1, 3, 6, 1, 2, 1, 47, 1, 1, 1, 1)       # ENTITY-MIB entPhysicalEntry
 ENT_SENSOR_ENTRY = (1, 3, 6, 1, 2, 1, 99, 1, 1, 1)             # ENTITY-SENSOR-MIB entPhySensorEntry
+# The same sensors in CISCO-ENTITY-SENSOR-MIB, as a Cisco serves them in both: NetMRI's Environmental reads this
+# one for the Nexus switches and the standard one for the routers (Dec 16, 2026).
+CISCO_SENSOR_ENTRY = (1, 3, 6, 1, 4, 1, 9, 9, 91, 1, 1, 1, 1)  # entSensorValueEntry
 # What the chassis holds, for NetMRI's Environmental: an ASR 1001-X or a Nexus 3064 lists its sensors, fans and
 # power supplies here, and NetMRI marked Environmental Error on every device with only a chassis row (Dec 16,
 # 2026). (index, name, class, contained in, sensor (type, value, units) or None). Classes: 6 power supply, 7 fan,
@@ -436,6 +439,15 @@ def build_mib(name: str, dev: Dict, boot: float, counters: Optional[Dict] = None
                 m.set(s_ + (6, idx), OCTET_STRING, units)
                 m.set(s_ + (7, idx), TIMETICKS, 0)
                 m.set(s_ + (8, idx), GAUGE32, 60000)           # updated every minute
+                c_ = CISCO_SENSOR_ENTRY
+                m.set(c_ + (1, idx), INTEGER, kind)
+                m.set(c_ + (2, idx), INTEGER, 9)               # scale: units
+                m.set(c_ + (3, idx), INTEGER, 0)
+                m.set(c_ + (4, idx), INTEGER, sv)
+                m.set(c_ + (5, idx), INTEGER, 1)               # ok
+                m.set(c_ + (6, idx), TIMETICKS, 0)
+                m.set(c_ + (7, idx), INTEGER, 60)              # seconds
+                m.set(c_ + (8, idx), INTEGER, inside)          # what it measures
 
     # IF-MIB ifTable and ifXTable
     ifs = dev["ifs"]

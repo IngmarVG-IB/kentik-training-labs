@@ -343,6 +343,8 @@ class SnmpSimTest(unittest.TestCase):
         sensors = sw.walk(snmpsim.ENT_SENSOR_ENTRY + (5,))
         self.assertEqual(len(sensors), 2)                           # NetMRI's Environmental reads them
         self.assertTrue(all(v == 1 for _, (_, v) in sensors))
+        cisco = sw.walk(snmpsim.CISCO_SENSOR_ENTRY + (4,))          # the Nexus collection reads these
+        self.assertEqual([v for _, (_, v) in cisco], [v for _, (_, v) in sw.walk(snmpsim.ENT_SENSOR_ENTRY + (4,))])
         rtr = snmpsim.build_mib(self.NAME, devs[self.NAME], time.time())
         self.assertEqual(rtr.get(snmpsim.SYSTEM + (2, 0))[1], snmpsim.SYS_OBJECT_ID)
         self.assertEqual(rtr.get(e + (13, 1))[1], "ASR1001-X")     # NetMRI's Inventory reads it
