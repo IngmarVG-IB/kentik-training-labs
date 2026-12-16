@@ -221,6 +221,16 @@ SYS_OBJECT_ID = (1, 3, 6, 1, 4, 1, 9, 1, 1861)
 SWITCH_OBJECT_ID = (1, 3, 6, 1, 4, 1, 9, 12, 3, 1, 3, 1060)   # cevChassisN3k3064, NEXUS 3064 in ranger's table
 SYS_OBJECT_IDS = {"switch": SWITCH_OBJECT_ID}
 ENT_PHYSICAL_ENTRY = (1, 3, 6, 1, 2, 1, 47, 1, 1, 1, 1)       # ENTITY-MIB entPhysicalEntry
+ENT_SENSOR_ENTRY = (1, 3, 6, 1, 2, 1, 99, 1, 1, 1)             # ENTITY-SENSOR-MIB entPhySensorEntry
+# What the chassis holds, for NetMRI's Environmental: an ASR 1001-X or a Nexus 3064 lists its sensors, fans and
+# power supplies here, and NetMRI marked Environmental Error on every device with only a chassis row (Dec 16,
+# 2026). (index, name, class, contained in, sensor (type, value, units) or None). Classes: 6 power supply, 7 fan,
+# 8 sensor. Sensor types: 8 celsius, 10 rpm. Each sits at parent position 2 or more, so Kentik's Nexus profile,
+# which keeps rows at parent position 0 or 1, still finds the one chassis.
+PARTS = [(2, "Temp: Inlet", 8, 1, (8, 24, "C")),
+         (3, "Fan Tray 1", 7, 1, None),
+         (4, "Fan Tray 1 Speed", 8, 3, (10, 7200, "RPM")),
+         (5, "Power Supply 1", 6, 1, None)]
 CHASSIS = {"switch": {"descr": "Nexus 3064 Chassis (simulated by the Kentik training labs)",
                       "model": "N3K-C3064PQ-10GX", "version": "7.0(3)I7(9)"}}
 # Each says its software version the way the real one does: NetMRI reads the OS version from sysDescr and
@@ -403,6 +413,29 @@ def build_mib(name: str, dev: Dict, boot: float, counters: Optional[Dict] = None
         m.set(e + (14, 1), OCTET_STRING, "")
         m.set(e + (15, 1), OCTET_STRING, "")
         m.set(e + (16, 1), INTEGER, 2)                         # field-replaceable: false
+        for pos, (idx, pname, cls, inside, sensor) in enumerate(PARTS, 2):
+            m.set(e + (2, idx), OCTET_STRING, pname)
+            m.set(e + (3, idx), OID, (0, 0))                   # no vendor type
+            m.set(e + (4, idx), INTEGER, inside)
+            m.set(e + (5, idx), INTEGER, cls)
+            m.set(e + (6, idx), INTEGER, pos)                  # parent position 2 and up: not the chassis
+            m.set(e + (7, idx), OCTET_STRING, pname)
+            for col in (8, 9, 10, 11, 13, 14, 15):
+                m.set(e + (col, idx), OCTET_STRING, "")
+            m.set(e + (12, idx), OCTET_STRING, "Cisco Systems, Inc.")
+            m.set(e + (16, idx), INTEGER, 1 if cls in (6, 7) else 2)   # fans and supplies are replaceable
+            if sensor:
+                kind, value, units = sensor
+                sv = value + (_seed(name, pname) % 5 if kind == 8 else (_seed(name, pname) % 200))
+                s_ = ENT_SENSOR_ENTRY
+                m.set(s_ + (1, idx), INTEGER, kind)
+                m.set(s_ + (2, idx), INTEGER, 9)               # scale: units
+                m.set(s_ + (3, idx), INTEGER, 0)               # precision
+                m.set(s_ + (4, idx), INTEGER, sv)
+                m.set(s_ + (5, idx), INTEGER, 1)               # ok
+                m.set(s_ + (6, idx), OCTET_STRING, units)
+                m.set(s_ + (7, idx), TIMETICKS, 0)
+                m.set(s_ + (8, idx), GAUGE32, 60000)           # updated every minute
 
     # IF-MIB ifTable and ifXTable
     ifs = dev["ifs"]

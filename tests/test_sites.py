@@ -336,7 +336,13 @@ class SnmpSimTest(unittest.TestCase):
         self.assertEqual(sw.get(e + (5, 1))[1], 3)                  # chassis
         self.assertIn(sw.get(e + (6, 1))[1], (0, 1))
         self.assertEqual(sw.get(e + (13, 1))[1], "N3K-C3064PQ-10GX")
-        self.assertEqual(len(sw.walk(e + (13,))), 1)
+        classes = [v for _, (_, v) in sw.walk(e + (5,))]
+        self.assertEqual(classes.count(3), 1)                       # one chassis
+        positions = dict((o[-1], v) for o, (_, v) in sw.walk(e + (6,)))
+        self.assertEqual([i for i, p in positions.items() if p in (0, 1)], [1])   # the only row Kentik keeps
+        sensors = sw.walk(snmpsim.ENT_SENSOR_ENTRY + (5,))
+        self.assertEqual(len(sensors), 2)                           # NetMRI's Environmental reads them
+        self.assertTrue(all(v == 1 for _, (_, v) in sensors))
         rtr = snmpsim.build_mib(self.NAME, devs[self.NAME], time.time())
         self.assertEqual(rtr.get(snmpsim.SYSTEM + (2, 0))[1], snmpsim.SYS_OBJECT_ID)
         self.assertEqual(rtr.get(e + (13, 1))[1], "ASR1001-X")     # NetMRI's Inventory reads it
