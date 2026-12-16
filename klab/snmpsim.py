@@ -255,7 +255,11 @@ IP_DEFAULT_TTL = (1, 3, 6, 1, 2, 1, 4, 2, 0)
 SNMP_ENGINE = (1, 3, 6, 1, 6, 3, 10, 2, 1)                  # System: SNMP-FRAMEWORK-MIB snmpEngine
 CISCO_WHY_RELOAD = (1, 3, 6, 1, 4, 1, 9, 2, 1, 2, 0)        # System: OLD-CISCO-SYSTEM-MIB whyReload
 CISCO_CCM_HISTORY = (1, 3, 6, 1, 4, 1, 9, 9, 43, 1, 1)      # System: CISCO-CONFIG-MAN-MIB ccmHistory
-CISCO_ENVMON = (1, 3, 6, 1, 4, 1, 9, 9, 13, 1)              # Environmental: CISCO-ENVMON-MIB
+CISCO_ENVMON = (1, 3, 6, 1, 4, 1, 9, 9, 13, 1)              # CISCO-ENVMON-MIB (NetMRI doesn't ask for it)
+# Environmental: what NetMRI asks a Cisco router for is OLD-CISCO-CHASSIS-MIB, next to ENTITY-MIB and its
+# sensors (Dec 16, 2026, a capture of its hourly collection). A real c3725 on the same NetMRI answers the chassis
+# scalars and no sensors, and is OK; the devices answered neither and were Error.
+CISCO_CHASSIS = (1, 3, 6, 1, 4, 1, 9, 3, 6)                 # chassisType, chassisVersion, chassisId, romVersion
 IP_ROUTE_ENTRY = (1, 3, 6, 1, 2, 1, 4, 21, 1)               # Route: RFC 1213 ipRouteTable
 IP_CIDR_ROUTE_NUMBER = (1, 3, 6, 1, 2, 1, 4, 24, 3, 0)      # Route: IP-FORWARD-MIB ipCidrRouteTable
 IP_CIDR_ROUTE_ENTRY = (1, 3, 6, 1, 2, 1, 4, 24, 4, 1)
@@ -518,7 +522,11 @@ def build_mib(name: str, dev: Dict, boot: float, counters: Optional[Dict] = None
             m.set(DOT3_STATS + (col, idx), COUNTER32, 0)
         m.set(DOT3_STATS + (19, idx), INTEGER, 3)              # duplex: full
 
-    # Environmental: one temperature sensor, one fan and one power supply, all normal.
+    # Environmental: the old Cisco chassis scalars NetMRI reads, then CISCO-ENVMON-MIB's sensor, fan and supply.
+    m.set(CISCO_CHASSIS + (1, 0), INTEGER, 1)                  # chassisType: unknown (no old value fits)
+    m.set(CISCO_CHASSIS + (2, 0), OCTET_STRING, "1.0")
+    m.set(CISCO_CHASSIS + (3, 0), OCTET_STRING, "SIM%08X" % _seed(name, "serial"))   # as entPhysicalSerialNum
+    m.set(CISCO_CHASSIS + (4, 0), OCTET_STRING, "%s ROMMON" % VERSIONS.get(dev["kind"], VERSIONS["router"]))
     env = CISCO_ENVMON
     m.set(env + (3, 1, 2, 1), OCTET_STRING, "Inlet")
     m.set(env + (3, 1, 3, 1), GAUGE32, 24 + _seed(name, "temp") % 8)
