@@ -10,7 +10,7 @@ Python 3.4 or later (Ubuntu 14.04 and up), standard library only. Nothing to ins
 
 - A Linux host (2 CPUs, 2 GB of memory is enough) with `python3`, `git`, `iproute2`, `iptables`, `tcpdump` and, for lab 11, `snmpd`. On a fresh Ubuntu or Debian machine, `sudo bash setup-host.sh` installs them all. It works the same on any provider.
 - Your own Kentik portal. In class, make a new one at [kentik.com/get-started](https://www.kentik.com/get-started/) with your email and `+sesummit` before the @ (`you+sesummit@infoblox.com`), so it's separate from any portal you already have.
-- The Kentik Universal Agent installed on that host from your portal, authorized, with its **Flow Proxy**, **SNMP**, **SNMP Trap Receiver** and **Syslog Server** capabilities on. It listens for flow on UDP 9995. On an older host that runs upstart instead of systemd (Ubuntu 14.04, such as the Launchpad hosts), Kentik's installer ends with an error. Run `sudo bash install-agent.sh` instead and paste the install command from your portal when it asks. It runs the installer, adds an upstart job for the agent (`/etc/init/kagent.conf`), removes the systemd unit the installer left, and starts the agent. It's safe to run again. To start over, `sudo bash install-agent.sh --remove` takes the agent off again ([below](#starting-over-with-the-agent)).
+- The Kentik Universal Agent installed on that host from your portal, authorized, with its **Flow Proxy**, **SNMP**, **SNMP Trap Receiver** and **Syslog Server** capabilities on. It listens for flow on UDP 9995. On an older host that runs upstart instead of systemd (Ubuntu 14.04, such as the Launchpad hosts), Kentik's installer ends with an error. Run `sudo bash install-agent.sh` instead and paste the install command from your portal when it asks. It runs the installer, adds an upstart job for the agent (`/etc/init/kagent.conf`), removes the systemd unit the installer left, and starts the agent. It's safe to run again. To start over, `sudo bash install-agent.sh --remove` takes the agent off again ([below](#starting-over-with-the-agent)). The synthetics lab needs one more step on such a host: `sudo python3 fix-synthetics.py` ([below](#synthetics-on-an-older-host)).
 - Your portal's email and an API token from your portal. For NMS, optionally, your agent's ID and an SNMP credential you add in the portal: SNMP v2c, community `public`.
 
 ## Run it
@@ -39,6 +39,7 @@ python3 lab.py status           # the sites, their routers, and what each device
 |---|---|
 | `sudo bash install-agent.sh` | Installs the Universal Agent on an upstart host (Ubuntu 14.04): paste the install command from your portal |
 | `sudo bash install-agent.sh --remove` | Takes the agent off the host again, to start over ([below](#starting-over-with-the-agent)). It asks first; `--yes` doesn't |
+| `sudo python3 fix-synthetics.py` | Makes the agent's synthetic tests run on Ubuntu 14.04, after you turn on the capability in your portal ([below](#synthetics-on-an-older-host)). `--remove` undoes it |
 | `python3 lab.py portal set` | Saves your Kentik email, API token, region and, for NMS, your agent's ID and SNMP credential name; then tests them |
 | `sudo python3 lab.py up` | Starts the network (eleven devices in seven sites) and adds it to your portal. `up --no-portal` only starts it; `up --flow sflow` makes every device send sFlow instead of NetFlow ([below](#netflow-or-sflow)) |
 | `python3 lab.py onboard` | Adds the sites and devices to your portal on its own. `--dry-run` prints what it would send; `--update` sets the devices back to how the labs add them; `--check` says whether the three devices you added by hand are there, each with its flow IP, and changes nothing (it needs `portal set` first, so the onboard page leaves it out) |
@@ -74,6 +75,27 @@ It leaves the training labs and `~/.kentik.env` alone. If the agent was installe
 3. If you saved the old agent's ID for NMS, save the new one with `python3 lab.py portal set`, then run `python3 lab.py onboard --update` so the devices are polled through the new agent.
 
 These are the steps Brian ran by hand on Dec 7, 2026. Kentik's own uninstall steps weren't available when this was written, so the script undoes what Kentik's installer and `install-agent.sh` put on the host.
+
+## Synthetics on an older host
+
+The agent's capability for synthetic tests (ksynth) needs glibc 2.28 or later: Ubuntu 20.04, Debian 11 or newer. Ubuntu 14.04, such as the Launchpad hosts, has 2.19. Turn the capability on there and ksynth stops as soon as it starts, the agent starts it again and again, and the portal shows the agent as degraded. Flow, SNMP, traps and syslog keep working.
+
+After you turn the capability on, wait a minute for the agent to download ksynth, then run:
+
+    sudo python3 fix-synthetics.py
+
+It:
+
+1. downloads Ubuntu 20.04's `libc6`, `libstdc++6` and `libgcc-s1` from the Ubuntu archive, checks them the way apt does (the archive's signature with the host's own keyring, then each file's SHA256), and unpacks them into `/opt/ksynth-compat`. The host's own libraries stay as they are;
+2. points ksynth and its `scamper` at that folder's loader, `/opt/ksynth-compat/ld.so`. Only the loader's path inside each program changes, in place: tools such as patchelf move the rest of the file around, and ksynth then crashes;
+3. puts a short script in front of `ksynth-agent` (the program itself becomes `ksynth-agent.real`) that hands it the libraries and turns off browser tests, which need a Chromium that 14.04 can't run;
+4. adds `/etc/cron.d/klab-synthetics`, which runs a copy of the script every five minutes and fixes a new ksynth version the agent downloads. It's quiet unless it changes something.
+
+The agent still starts and watches ksynth, like its other capabilities, within a minute. Then authorize your host as a private agent for synthetic tests in the portal if it asks. Every test type runs except page load and transaction. It's safe to run again. On a host with glibc 2.28 or later it says there's nothing to fix.
+
+`sudo python3 fix-synthetics.py --remove` puts ksynth back as the agent downloaded it and removes `/opt/ksynth-compat` and the cron job. Then turn the capability off in your portal. `install-agent.sh --remove` leaves the cron job behind; it does nothing once the agent is gone.
+
+Tried on Dec 15, 2026, on linux-server-gns3 (Ubuntu 14.04.6, Python 3.4.3) with the agent's ksynth v1.0.19: the agent went from degraded to healthy, and ksynth ran its test workers and 20 scampers.
 
 ## The lab site
 
