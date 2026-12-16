@@ -326,7 +326,7 @@ class SnmpSimTest(unittest.TestCase):
         for c in (b"public@", b"public@x", b"public@0", b"public@4095", b"private@1", b"public1"):
             self.assertIsNone(self.ask(snmpsim.GET, [snmpsim.SYSTEM + (5, 0)], community=c), c)
 
-    def test_a_switch_answers_with_a_chassis_row_and_a_router_does_not(self):
+    def test_a_switch_and_a_router_each_answer_with_their_own_chassis_row(self):
         # Kentik's Nexus profile (picked by "Cisco NX-OS") reads the model only from ENTITY-MIB's chassis row.
         devs = sites.devices()
         sw = snmpsim.build_mib("core-sw-01", devs["core-sw-01"], time.time())
@@ -339,7 +339,40 @@ class SnmpSimTest(unittest.TestCase):
         self.assertEqual(len(sw.walk(e + (13,))), 1)
         rtr = snmpsim.build_mib(self.NAME, devs[self.NAME], time.time())
         self.assertEqual(rtr.get(snmpsim.SYSTEM + (2, 0))[1], snmpsim.SYS_OBJECT_ID)
-        self.assertFalse(rtr.has_prefix(e))
+        self.assertEqual(rtr.get(e + (13, 1))[1], "ASR1001-X")     # NetMRI's Inventory reads it
+        self.assertEqual(rtr.get(e + (3, 1))[1], snmpsim.SYS_OBJECT_ID)
+
+    def test_it_answers_what_netmri_collects_from_a_cisco(self):
+        devs = sites.devices()
+        for name, d in devs.items():
+            m = snmpsim.build_mib(name, d, time.time())
+            self.assertEqual(m.get(snmpsim.IP_FORWARDING), (snmpsim.INTEGER, 1), name)
+            self.assertEqual(m.get(snmpsim.SNMP_ENGINE + (1, 0))[1][:5], b"\x80\x00\x00\x09\x03", name)
+            self.assertTrue(m.walk(snmpsim.CISCO_CCM_HISTORY), name)
+            self.assertEqual(m.get(snmpsim.CISCO_ENVMON + (3, 1, 6, 1)), (snmpsim.INTEGER, 1), name)
+            self.assertEqual(m.get(snmpsim.CDP + (3, 1, 0)), (snmpsim.INTEGER, 1), name)
+            arp = m.walk(snmpsim.IP_NET_TO_MEDIA + (3,))
+            self.assertEqual(len(arp), len(d["addrs"]), name)
+            routes = m.get(snmpsim.IP_CIDR_ROUTE_NUMBER)[1]
+            self.assertEqual(len(m.walk(snmpsim.IP_ROUTE_ENTRY + (1,))), routes, name)
+            self.assertEqual(len(m.walk(snmpsim.IP_CIDR_ROUTE_ENTRY + (16,))), routes, name)
+            self.assertIn(snmpsim.IP_ROUTE_ENTRY + (1, 0, 0, 0, 0), dict(m.walk(snmpsim.IP_ROUTE_ENTRY + (1,))), name)
+            self.assertEqual(m.has_prefix(snmpsim.VTP), d["kind"] == "switch", name)
+
+    def test_arp_and_cdp_name_the_neighbor_on_a_link(self):
+        devs = sites.devices()
+        sw = snmpsim.build_mib("core-sw-01", devs["core-sw-01"], time.time())
+        edge_addr = devs["edge-rtr-01"]["addrs"][5][0]          # edge-rtr-01's Gi0/0/4, the switch's neighbor
+        key = (49,) + tuple(int(o) for o in edge_addr.split("."))
+        self.assertEqual(sw.get(snmpsim.IP_NET_TO_MEDIA + (2,) + key)[1], snmpsim.mac("edge-rtr-01", 5))
+        cache = snmpsim.CDP + (2, 1, 1)
+        self.assertEqual(sw.get(cache + (6, 49, 1))[1], "edge-rtr-01")
+        self.assertEqual(sw.get(cache + (7, 49, 1))[1], "GigabitEthernet0/0/4")
+        self.assertEqual(sw.get(cache + (4, 49, 1))[1], bytes([10, 1, 0, 1]))
+        hop = dict(sw.walk(snmpsim.IP_ROUTE_ENTRY + (7,)))[snmpsim.IP_ROUTE_ENTRY + (7, 0, 0, 0, 0)][1]
+        self.assertEqual(hop, bytes(int(o) for o in edge_addr.split(".")))    # the default route is via the edge
+        self.assertEqual(snmpsim.far_end("172.16.0.1", "255.255.255.252"), "172.16.0.2")
+        self.assertEqual(snmpsim.far_end("192.0.2.2", "255.255.255.252"), "192.0.2.1")
 
     def test_a_device_it_cannot_bind_is_listed_and_skipped(self):
         devs = sites.devices()
