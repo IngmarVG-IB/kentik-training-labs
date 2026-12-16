@@ -154,7 +154,32 @@ def devices() -> "OrderedDict[str, Dict]":
     for name, d in dup.DEVICES.items():
         out[name] = {"ip": d["ip"], "kind": d["kind"], "site": dup.NAME, "ifs": d["ifs"]}
     _addresses(out)
+    _neighbors(out)
     return out
+
+
+# Which interfaces face each other, as LLDP tells an NMS (snmpsim.py), so NetMRI and the like can draw the links.
+# Only links inside a site: the other five sites have one device each. (device, ifIndex) on both ends.
+LINKS = [
+    (("edge-rtr-01", 3), ("branch-rtr-01", 1)),     # Gi0/0/2 to branch, the branch's WAN
+    (("edge-rtr-01", 5), ("core-sw-01", 49)),       # Gi0/0/4 to core-sw-01, the switch's uplink
+    ((dup.EDGE, dup.EDGE_IN), (dup.FW, 2)),         # the edge's link to the firewall, its outside
+    ((dup.FW, 1), (dup.CORE, 49)),                  # the firewall's inside, the switch's uplink
+]
+
+
+def _neighbors(devs: "OrderedDict[str, Dict]") -> None:
+    """Each device's LLDP neighbors: d["lldp"] {ifIndex: the device on the other end, its ip, kind, ifIndex,
+    interface name and description}."""
+    for d in devs.values():
+        d["lldp"] = OrderedDict()
+    for a, b in LINKS:
+        for (here, idx), (there, peer_idx) in ((a, b), (b, a)):
+            if here in devs and there in devs:
+                p = devs[there]
+                name, _, alias = p["ifs"][peer_idx]
+                devs[here]["lldp"][idx] = {"name": there, "ip": p["ip"], "kind": p["kind"], "ifindex": peer_idx,
+                                           "port": name, "desc": alias}
 
 
 def _addresses(devs: "OrderedDict[str, Dict]") -> None:

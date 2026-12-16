@@ -340,6 +340,35 @@ class SnmpSimTest(unittest.TestCase):
         self.assertEqual(srv.addresses, {})
         self.assertIn("slow-edge-01 can't answer", srv.problems[0])
 
+    def test_lldp_names_the_device_and_port_on_the_other_end_of_each_link(self):
+        devs = sites.devices()
+        sw = snmpsim.build_mib("core-sw-01", devs["core-sw-01"], time.time())
+        r, row = snmpsim.LLDP_REM, (0, 49, 1)                  # the switch's uplink, Eth1/49
+        self.assertEqual(sw.get(r + (9,) + row), (snmpsim.OCTET_STRING, "edge-rtr-01"))
+        self.assertEqual(sw.get(r + (7,) + row), (snmpsim.OCTET_STRING, "Gi0/0/4"))
+        self.assertEqual(sw.get(r + (5,) + row), (snmpsim.OCTET_STRING, snmpsim.mac("edge-rtr-01", 0)))
+        self.assertIsNotNone(sw.get(snmpsim.LLDP_REM_MAN_ADDR + (3,) + row + (1, 4, 10, 1, 0, 1)))
+        edge = snmpsim.build_mib("edge-rtr-01", devs["edge-rtr-01"], time.time())
+        self.assertEqual(edge.get(snmpsim.LLDP_LOCAL + (2, 0))[1], snmpsim.mac("edge-rtr-01", 0))
+        self.assertEqual(edge.get(snmpsim.LLDP_LOC_PORT + (3, 5)), (snmpsim.OCTET_STRING, "Gi0/0/4"))
+        self.assertEqual([o[-3:] for o, _ in edge.walk(r + (9,))], [(0, 3, 1), (0, 5, 1)])
+        self.assertEqual(snmpsim.build_mib(self.NAME, devs[self.NAME], time.time()).walk(r), [])
+
+    def test_every_link_is_seen_from_both_ends(self):
+        devs = sites.devices()
+        for (a, ai), (b, bi) in sites.LINKS:
+            self.assertIn(ai, devs[a]["ifs"])
+            self.assertIn(bi, devs[b]["ifs"])
+            self.assertEqual((devs[a]["lldp"][ai]["name"], devs[a]["lldp"][ai]["ifindex"]), (b, bi))
+            self.assertEqual((devs[b]["lldp"][bi]["name"], devs[b]["lldp"][bi]["ifindex"]), (a, ai))
+        self.assertEqual(sum(len(d["lldp"]) for d in devs.values()), 2 * len(sites.LINKS))
+
+    def test_an_lldp_walk_over_the_wire_follows_the_table(self):
+        es, _, vbs = self.ask(snmpsim.GET_NEXT, [snmpsim.LLDP_LOCAL])
+        self.assertEqual(vbs[0], (snmpsim.LLDP_LOCAL + (1, 0), (snmpsim.INTEGER, snmpsim.LLDP_MAC)))
+        es, _, vbs = self.ask(snmpsim.GET_BULK, [snmpsim.LLDP_LOC_PORT + (3,)], max_repetitions=3)
+        self.assertEqual([v for _, v in vbs], [(snmpsim.OCTET_STRING, n) for n in (b"Gi0/0/0", b"Gi0/0/1", b"Gi0/0/2")])
+
     def test_a_link_trap_says_which_link_and_what_happened(self):
         _, _, vbs = snmpsim.decode_response(snmpsim.link_trap(1, "GigabitEthernet0/0/0", "WAN primary", False, 4200, 9))
         got = dict(vbs)
