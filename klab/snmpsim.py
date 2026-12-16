@@ -1,8 +1,8 @@
 """Made-up SNMP for every device on the host: each one answers v1 and v2c on its own address, UDP 161.
 
 Ported from Brian's vxlanlab (vxlanlab/snmp.py) and cut down for routers: the system group, IF-MIB's ifTable and
-ifXTable with counters taken from the traffic the device really carried, and a Cisco-style CPU and memory so NMS
-has something to chart. Read-only. Also one SNMPv2c trap encoder, for the Branch outage site's linkDown and linkUp.
+ifXTable with counters taken from the traffic the device really carried, a Cisco-style CPU and memory so NMS
+has something to chart, and LLDP-MIB neighbors so an NMS can draw the links inside a site. Read-only. Also one SNMPv2c trap encoder, for the Branch outage site's linkDown and linkUp.
 
 A wrong community string gets no answer at all, as on a real router.
 
@@ -198,6 +198,16 @@ IP_ADDR_ENTRY = (1, 3, 6, 1, 2, 1, 4, 20, 1)                # IP-MIB ipAddrTable
 CISCO_CPU = (1, 3, 6, 1, 4, 1, 9, 9, 109, 1, 1, 1, 1)       # CISCO-PROCESS-MIB cpmCPUTotalEntry
 CISCO_MEM = (1, 3, 6, 1, 4, 1, 9, 9, 48, 1, 1, 1)           # CISCO-MEMORY-POOL-MIB ciscoMemoryPoolEntry
 SNMP_TRAP_OID = (1, 3, 6, 1, 6, 3, 1, 1, 4, 1, 0)
+# LLDP-MIB (IEEE 802.1AB-2005). NetMRI draws its topology from neighbor tables like these; with none, the labs'
+# devices showed in no topology at all (Dec 16, 2026).
+LLDP_LOCAL = (1, 0, 8802, 1, 1, 2, 1, 3)                    # lldpLocalSystemData
+LLDP_LOC_PORT = LLDP_LOCAL + (7, 1)                         # lldpLocPortEntry, indexed by port number (the ifIndex)
+LLDP_LOC_MAN_ADDR = LLDP_LOCAL + (8, 1)                     # lldpLocManAddrEntry
+LLDP_REM = (1, 0, 8802, 1, 1, 2, 1, 4, 1, 1)                # lldpRemEntry: time mark, local port, index
+LLDP_REM_MAN_ADDR = (1, 0, 8802, 1, 1, 2, 1, 4, 2, 1)       # lldpRemManAddrEntry
+LLDP_MAC, LLDP_IFNAME, LLDP_IPV4 = 4, 5, 1                  # chassis ID a MAC, port ID an ifName, address IPv4
+LLDP_CAPS = {"switch": b"\x28"}                            # bridge and router; the rest router only (BITS)
+LLDP_ROUTER = b"\x08"
 LINK_DOWN, LINK_UP = (1, 3, 6, 1, 6, 3, 1, 1, 5, 3), (1, 3, 6, 1, 6, 3, 1, 1, 5, 4)
 
 # Cisco's enterprise number, so a poller picks a Cisco profile. Everything a device says about itself admits it is
@@ -378,6 +388,41 @@ def build_mib(name: str, dev: Dict, boot: float, counters: Optional[Dict] = None
         m.set(IP_ADDR_ENTRY + (2,) + key, INTEGER, idx)
         m.set(IP_ADDR_ENTRY + (3,) + key, IP_ADDRESS, socket.inet_aton(mask))
         m.set(IP_ADDR_ENTRY + (4,) + key, INTEGER, 1)
+
+    # LLDP-MIB: who the device is, its ports, and the device on the other end of each link it has (dev["lldp"]).
+    # The neighbor's management address is the one the NMS knows it by, so the NMS can match the two.
+    loc = LLDP_LOCAL
+    m.set(loc + (1, 0), INTEGER, LLDP_MAC)
+    m.set(loc + (2, 0), OCTET_STRING, mac(name, 0))
+    m.set(loc + (3, 0), OCTET_STRING, name)
+    m.set(loc + (4, 0), OCTET_STRING, SYS_DESCR.get(dev["kind"], SYS_DESCR["router"]))
+    m.set(loc + (5, 0), OCTET_STRING, LLDP_CAPS.get(dev["kind"], LLDP_ROUTER))
+    m.set(loc + (6, 0), OCTET_STRING, LLDP_CAPS.get(dev["kind"], LLDP_ROUTER))
+    for idx, (ifname, _, alias) in sorted(ifs.items()):
+        m.set(LLDP_LOC_PORT + (2, idx), INTEGER, LLDP_IFNAME)
+        m.set(LLDP_LOC_PORT + (3, idx), OCTET_STRING, short_name(ifname))
+        m.set(LLDP_LOC_PORT + (4, idx), OCTET_STRING, alias)
+    own = (LLDP_IPV4, 4) + tuple(int(o) for o in dev["ip"].split("."))
+    m.set(LLDP_LOC_MAN_ADDR + (3,) + own, INTEGER, 5)          # length: the subtype and the address
+    m.set(LLDP_LOC_MAN_ADDR + (4,) + own, INTEGER, 1)          # interface subtype: unknown (it's a loopback)
+    m.set(LLDP_LOC_MAN_ADDR + (5,) + own, INTEGER, 0)
+    m.set(LLDP_LOC_MAN_ADDR + (6,) + own, OID, (0, 0))
+    for idx, peer in sorted((dev.get("lldp") or {}).items()):
+        row = (0, idx, 1)                                      # time mark, local port, the one neighbor on it
+        r = LLDP_REM
+        m.set(r + (4,) + row, INTEGER, LLDP_MAC)
+        m.set(r + (5,) + row, OCTET_STRING, mac(peer["name"], 0))
+        m.set(r + (6,) + row, INTEGER, LLDP_IFNAME)
+        m.set(r + (7,) + row, OCTET_STRING, short_name(peer["port"]))
+        m.set(r + (8,) + row, OCTET_STRING, peer["desc"])
+        m.set(r + (9,) + row, OCTET_STRING, peer["name"])
+        m.set(r + (10,) + row, OCTET_STRING, SYS_DESCR.get(peer["kind"], SYS_DESCR["router"]))
+        m.set(r + (11,) + row, OCTET_STRING, LLDP_CAPS.get(peer["kind"], LLDP_ROUTER))
+        m.set(r + (12,) + row, OCTET_STRING, LLDP_CAPS.get(peer["kind"], LLDP_ROUTER))
+        addr = row + (LLDP_IPV4, 4) + tuple(int(o) for o in peer["ip"].split("."))
+        m.set(LLDP_REM_MAN_ADDR + (3,) + addr, INTEGER, 1)     # interface subtype: unknown
+        m.set(LLDP_REM_MAN_ADDR + (4,) + addr, INTEGER, 0)
+        m.set(LLDP_REM_MAN_ADDR + (5,) + addr, OID, (0, 0))
 
     # A Cisco-style CPU that follows the traffic, and memory that barely moves.
     base = 4 + _seed(name, "cpu") % 7
