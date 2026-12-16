@@ -354,6 +354,8 @@ class SnmpSimTest(unittest.TestCase):
             self.assertEqual(m.get(snmpsim.SNMP_ENGINE + (1, 0))[1][:5], b"\x80\x00\x00\x09\x03", name)
             self.assertTrue(m.walk(snmpsim.CISCO_CCM_HISTORY), name)
             self.assertEqual(m.get(snmpsim.CISCO_ENVMON + (3, 1, 6, 1)), (snmpsim.INTEGER, 1), name)
+            self.assertEqual(len(m.walk(snmpsim.CISCO_CHASSIS)), 4, name)     # NetMRI's Environmental reads them
+            self.assertEqual(m.get(snmpsim.CISCO_CHASSIS + (3, 0))[1], m.get(snmpsim.ENT_PHYSICAL_ENTRY + (11, 1))[1])
             self.assertEqual(m.get(snmpsim.CDP + (3, 1, 0)), (snmpsim.INTEGER, 1), name)
             arp = m.walk(snmpsim.IP_NET_TO_MEDIA + (3,))
             self.assertEqual(len(arp), len(d["addrs"]), name)
