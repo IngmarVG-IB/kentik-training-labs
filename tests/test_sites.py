@@ -318,6 +318,14 @@ class SnmpSimTest(unittest.TestCase):
         es, ei, _ = self.ask(snmpsim.GET, [(1, 3, 6, 1, 2, 1, 99, 0)], version=0)
         self.assertEqual((es, ei), (snmpsim.NO_SUCH_NAME, 1))
 
+    def test_the_community_at_a_vlan_is_answered_and_anything_else_is_not(self):
+        name = self.get(snmpsim.SYSTEM + (5, 0))[0]
+        for c in (b"public@1", b"public@4094"):
+            es, _, vbs = self.ask(snmpsim.GET, [snmpsim.SYSTEM + (5, 0)], community=c)
+            self.assertEqual(vbs[0][1][1], name)
+        for c in (b"public@", b"public@x", b"public@0", b"public@4095", b"private@1", b"public1"):
+            self.assertIsNone(self.ask(snmpsim.GET, [snmpsim.SYSTEM + (5, 0)], community=c), c)
+
     def test_a_switch_answers_with_a_chassis_row_and_a_router_does_not(self):
         # Kentik's Nexus profile (picked by "Cisco NX-OS") reads the model only from ENTITY-MIB's chassis row.
         devs = sites.devices()
