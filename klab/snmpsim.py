@@ -223,9 +223,25 @@ SYS_OBJECT_IDS = {"switch": SWITCH_OBJECT_ID}
 ENT_PHYSICAL_ENTRY = (1, 3, 6, 1, 2, 1, 47, 1, 1, 1, 1)       # ENTITY-MIB entPhysicalEntry
 CHASSIS = {"switch": {"descr": "Nexus 3064 Chassis (simulated by the Kentik training labs)",
                       "model": "N3K-C3064PQ-10GX", "version": "7.0(3)I7(9)"}}
-SYS_DESCR = {"router": "Cisco IOS XE Software, router (simulated by the Kentik training labs)",
-             "switch": "Cisco NX-OS Software, switch (simulated by the Kentik training labs)",
-             "firewall": "Cisco Adaptive Security Appliance Software, firewall (simulated by the Kentik training labs)"}
+# Each says its software version the way the real one does: NetMRI reads the OS version from sysDescr and
+# recorded none for any device until it did (Dec 16, 2026). The start of each stays what Kentik's poller matches
+# its profile on ("Cisco NX-OS" for the Nexus profile).
+VERSIONS = {"router": "17.9.4a", "switch": "7.0(3)I7(9)", "firewall": "9.16(4)"}
+SYS_DESCR = {"router": "Cisco IOS XE Software, router, ASR1000 Software (X86_64_LINUX_IOSD-UNIVERSALK9-M), Version "
+                       "17.9.4a, RELEASE SOFTWARE (simulated by the Kentik training labs)",
+             "switch": "Cisco NX-OS Software, switch, n3000 Software (n3000-uk9), Version 7.0(3)I7(9), RELEASE "
+                       "SOFTWARE (simulated by the Kentik training labs)",
+             "firewall": "Cisco Adaptive Security Appliance Software, firewall, Version 9.16(4) (simulated by the "
+                         "Kentik training labs)"}
+IMAGES = {"router": ("X86_64_LINUX_IOSD-UNIVERSALK9-M", "ASR1000"), "switch": ("n3000-uk9", "N3000"),
+          "firewall": ("asa9-16-4-smp-k8.bin", "ASA")}
+CISCO_IMAGE = (1, 3, 6, 1, 4, 1, 9, 9, 25, 1, 1, 1, 2)       # System: CISCO-IMAGE-MIB ciscoImageString
+CISCO_BUFFERS = (1, 3, 6, 1, 4, 1, 9, 2, 1)                 # OLD-CISCO-MEMORY-MIB buffer pools: total, free
+BUFFER_POOLS = {18: 50, 19: 49, 26: 25, 27: 25, 34: 50, 35: 50, 42: 10, 43: 10, 66: 0, 67: 0}
+BUFFER_FAIL = 47                                            # bufferFail: none
+IF_TABLE_LAST_CHANGE = (1, 3, 6, 1, 2, 1, 31, 1, 5, 0)      # IF-MIB ifTableLastChanged
+IF_STACK_LAST_CHANGE = (1, 3, 6, 1, 2, 1, 31, 1, 6, 0)
+DOT3_STATS = (1, 3, 6, 1, 2, 1, 10, 7, 2, 1)                # EtherLike-MIB dot3StatsTable: errors, all none
 MEMORY = 2147483648          # 2 GiB of processor memory
 # Routers and firewalls get a chassis row too: NetMRI's Inventory table reads one from every Cisco device and
 # fails without it (Dec 16, 2026: Error on every router, OK on the two switches).
@@ -482,8 +498,25 @@ def build_mib(name: str, dev: Dict, boot: float, counters: Optional[Dict] = None
     m.set_fn(SNMP_ENGINE + (3, 0), lambda: (INTEGER, int(max(0.0, time.time() - boot))))
     m.set(SNMP_ENGINE + (4, 0), INTEGER, 1500)
     m.set(CISCO_WHY_RELOAD, OCTET_STRING, "power-on")
+    kind = dev["kind"] if dev["kind"] in VERSIONS else "router"
+    image, family = IMAGES[kind]
+    for i, v in enumerate(("CW_BEGIN$-$", "CW_IMAGE$%s$" % image, "CW_FAMILY$%s$" % family,
+                           "CW_FEATURE$IP|IPV6$", "CW_VERSION$%s$" % VERSIONS[kind], "CW_MEDIA$RAM$",
+                           "CW_SYSDESCR$%s$" % SYS_DESCR[kind], "CW_END$%s$" % family), 1):
+        m.set(CISCO_IMAGE + (i,), OCTET_STRING, v)
     for col in (1, 2, 3):                                      # running changed, running saved, startup changed
         m.set(CISCO_CCM_HISTORY + (col, 0), TIMETICKS, 6000)
+
+    for col, v in BUFFER_POOLS.items():
+        m.set(CISCO_BUFFERS + (col, 0), INTEGER, v)
+    m.set(CISCO_BUFFERS + (BUFFER_FAIL, 0), INTEGER, 0)
+    m.set(IF_TABLE_LAST_CHANGE, TIMETICKS, 0)
+    m.set(IF_STACK_LAST_CHANGE, TIMETICKS, 0)
+    for idx in sorted(ifs):
+        m.set(DOT3_STATS + (1, idx), INTEGER, idx)             # dot3StatsIndex
+        for col in range(2, 12):                               # alignment, FCS, collisions ... all none
+            m.set(DOT3_STATS + (col, idx), COUNTER32, 0)
+        m.set(DOT3_STATS + (19, idx), INTEGER, 3)              # duplex: full
 
     # Environmental: one temperature sensor, one fan and one power supply, all normal.
     env = CISCO_ENVMON
