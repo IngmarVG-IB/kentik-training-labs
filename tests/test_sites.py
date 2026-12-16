@@ -347,6 +347,10 @@ class SnmpSimTest(unittest.TestCase):
         for name, d in devs.items():
             m = snmpsim.build_mib(name, d, time.time())
             self.assertEqual(m.get(snmpsim.IP_FORWARDING), (snmpsim.INTEGER, 1), name)
+            descr = m.get(snmpsim.SYSTEM + (1, 0))[1]
+            self.assertRegex(descr, r"Version [0-9]", name)            # NetMRI reads the OS version from it
+            self.assertIn("simulated by the Kentik training labs", descr, name)
+            self.assertIn(b"CW_VERSION$", b"".join(v.encode() for _, (_, v) in m.walk(snmpsim.CISCO_IMAGE)), name)
             self.assertEqual(m.get(snmpsim.SNMP_ENGINE + (1, 0))[1][:5], b"\x80\x00\x00\x09\x03", name)
             self.assertTrue(m.walk(snmpsim.CISCO_CCM_HISTORY), name)
             self.assertEqual(m.get(snmpsim.CISCO_ENVMON + (3, 1, 6, 1)), (snmpsim.INTEGER, 1), name)
