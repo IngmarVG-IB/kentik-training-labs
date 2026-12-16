@@ -4,7 +4,8 @@ Ported from Brian's vxlanlab (vxlanlab/snmp.py) and cut down for routers: the sy
 ifXTable with counters taken from the traffic the device really carried, a Cisco-style CPU and memory so NMS
 has something to chart, and LLDP-MIB neighbors so an NMS can draw the links inside a site. Read-only. Also one SNMPv2c trap encoder, for the Branch outage site's linkDown and linkUp.
 
-A wrong community string gets no answer at all, as on a real router.
+A wrong community string gets no answer at all, as on a real router. The community with @ and a VLAN number
+(public@1) is answered like the community itself, as a Cisco does for its per-VLAN bridge tables.
 
 Python 3.4, standard library only. BER is encoded and decoded by hand.
 """
@@ -458,7 +459,7 @@ class Agent(object):
             req = decode_request(buf)
         except Exception:           # garbage on the port: ignore it, like a real agent
             return None
-        if req.version not in (0, 1) or req.community != self.community:
+        if req.version not in (0, 1) or not self.knows(req.community):
             return None             # unknown version or wrong community: real agents stay silent
         self.requests += 1
         v1 = req.version == 0
@@ -487,6 +488,15 @@ class Agent(object):
         if req.pdu_type == SET:
             return self._error(req, NO_SUCH_NAME if v1 else NOT_WRITABLE, 1)
         return None
+
+    def knows(self, community: bytes) -> bool:
+        """The community, or the community with @ and a VLAN number, as a Cisco takes it for the VLAN's bridge
+        tables. NetMRI asks for those with public@1 (Dec 16, 2026); with no answer it waits out every request, and
+        a poll of one device took many minutes. The device has no bridge tables, so it answers as for public."""
+        if community == self.community:
+            return True
+        base, at, vlan = community.partition(b"@")
+        return bool(at) and base == self.community and vlan.isdigit() and 1 <= int(vlan) <= 4094
 
     def _error(self, req: Request, status: int, index: int) -> bytes:
         return encode_response(req.version, req.community, req.request_id,
